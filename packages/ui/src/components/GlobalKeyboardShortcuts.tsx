@@ -17,6 +17,17 @@ function isShortcutInputTarget(target: EventTarget | null): boolean {
   return target instanceof HTMLElement && Boolean(target.closest("[data-chestnut-shortcut-ignore]"));
 }
 
+function isFindPanelTarget(target: EventTarget | null): boolean {
+  return target instanceof HTMLElement && Boolean(target.closest(".chestnut-find-panel"));
+}
+
+/** WebView2 opens its own find bar for these; the note pane provides find instead. */
+function isNativeFindKey(event: KeyboardEvent): boolean {
+  if (event.altKey) return false;
+  if (event.key === "F3") return !event.ctrlKey && !event.metaKey;
+  return (event.ctrlKey || event.metaKey) && !event.shiftKey && event.key.toLowerCase() === "f";
+}
+
 export function GlobalKeyboardShortcuts() {
   const keyboardShortcuts = useAppStore((s) => s.keyboardShortcuts);
   const setCommandPaletteOpen = useAppStore((s) => s.setCommandPaletteOpen);
@@ -48,7 +59,17 @@ export function GlobalKeyboardShortcuts() {
     };
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (shortcutsBlocked() || isShortcutInputTarget(event.target)) return;
+      if (isNativeFindKey(event)) event.preventDefault();
+      if (shortcutsBlocked()) return;
+      if (isShortcutInputTarget(event.target)) {
+        if (isFindPanelTarget(event.target) && matchesShortcut(event, keyboardShortcuts.search)) {
+          event.preventDefault();
+          event.stopPropagation();
+          event.stopImmediatePropagation();
+          setSearchOpen(true);
+        }
+        return;
+      }
 
       if (useDoubleShift && event.key === "Shift" && !event.ctrlKey && !event.metaKey && !event.altKey) {
         shiftDownInWindow.current = true;

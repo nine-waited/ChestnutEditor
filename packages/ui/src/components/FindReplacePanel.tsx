@@ -17,6 +17,7 @@ export interface FindOpenRequest {
 
 export interface FindReplacePanelHandle {
   step(direction: 1 | -1): void;
+  close(): void;
 }
 
 interface FindReplacePanelProps {
@@ -167,13 +168,16 @@ export const FindReplacePanel = forwardRef<FindReplacePanelHandle, FindReplacePa
     if (controller) setState(controller.move(direction));
   }, []);
 
-  useImperativeHandle(ref, () => ({ step }), [step]);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
-  const close = () => {
+  const close = useCallback(() => {
     controllerRef.current?.finish(true);
     controllerRef.current = null;
-    onClose();
-  };
+    onCloseRef.current();
+  }, []);
+
+  useImperativeHandle(ref, () => ({ step, close }), [step, close]);
 
   const replaceCurrent = () => {
     const controller = controllerRef.current;

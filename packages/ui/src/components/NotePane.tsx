@@ -542,8 +542,8 @@ export const NotePane = memo(function NotePane({
   const layoutRef = useRef<HTMLDivElement>(null);
   const findPanelRef = useRef<FindReplacePanelHandle>(null);
   const [findRequest, setFindRequest] = useState<FindOpenRequest | null>(null);
-  const findOpenRef = useRef(false);
-  findOpenRef.current = findRequest !== null;
+  const findRequestRef = useRef<FindOpenRequest | null>(null);
+  findRequestRef.current = findRequest;
 
   useEffect(() => {
     if (!isActive) return;
@@ -555,14 +555,25 @@ export const NotePane = memo(function NotePane({
       const layout = layoutRef.current;
       if (!layout) return;
       const target = event.target instanceof Element ? event.target : null;
+      const fromPalette = Boolean(target?.closest(".chestnut-palette"));
       if (!target || !layout.contains(target)) {
-        if (target?.closest(".chestnut-note-layout, input, textarea, [contenteditable='true']")) return;
+        if (!fromPalette && target?.closest(".chestnut-note-layout, input, textarea, [contenteditable='true']")) return;
         if (workspaceStore.getState().focusedPane !== paneId) return;
       }
       event.preventDefault();
       event.stopPropagation();
-      if (f3 && findOpenRef.current) {
+      if (fromPalette) {
+        const app = useAppStore.getState();
+        app.setSearchOpen(false);
+        app.setCommandPaletteOpen(false);
+      }
+      const open = findRequestRef.current;
+      if (f3 && open) {
         findPanelRef.current?.step(event.shiftKey ? -1 : 1);
+        return;
+      }
+      if (find && open && open.replace === replace && !fromPalette) {
+        findPanelRef.current?.close();
         return;
       }
       const seed = target?.closest(".chestnut-find-panel") ? "" : findSeedFromSelection();
