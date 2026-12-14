@@ -45,6 +45,14 @@
   border-radius: var(--chestnut-radius);
 }
 
+/* Crepe makes inline code inline-block, which can't wrap (overflows table cells). */
+.chestnut-milkdown-wrap .milkdown .ProseMirror :not(pre) > code {
+  display: inline;
+  overflow-wrap: anywhere;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
 .milkdown .milkdown-toolbar,
 .milkdown .milkdown-slash-menu {
   border-radius: var(--chestnut-radius);
