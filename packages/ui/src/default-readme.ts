@@ -4,10 +4,16 @@ import {
   getDefaultReadmeEnContent,
   type Locale,
 } from "./i18n/messages.js";
+import { DEFAULT_README_LOGO_FILE, defaultReadmeLogoBytes } from "./default-readme-logo.js";
 
 export const README_EN_PATH = "README_en.md";
 export const README_CN_PATH = "README_cn.md";
 export const MERMAID_DEMO_PATH = "Mermaid_Demo.md";
+
+/** `README_cn.md` → `README_cn_pic/chestnut-logo.png` (the note's own _pic folder). */
+export function defaultReadmeLogoPath(readmePath: string): string {
+  return `${readmePath.replace(/\.md$/i, "")}_pic/${DEFAULT_README_LOGO_FILE}`;
+}
 
 export function getDefaultReadmePathForLocale(locale: Locale): string {
   return locale === "zh-CN" ? README_CN_PATH : README_EN_PATH;
@@ -45,17 +51,22 @@ export async function ensureDefaultReadme(
   exists: (path: string) => Promise<boolean>,
   write: (path: string, content: string) => Promise<void>,
   alreadySeeded = false,
+  writeBinary?: (path: string, bytes: Uint8Array) => Promise<void>,
 ): Promise<boolean> {
   if (alreadySeeded) return false;
 
   let created = false;
 
-  if (!(await exists(README_EN_PATH))) {
-    await write(README_EN_PATH, getDefaultReadmeEnContent());
-    created = true;
-  }
-  if (!(await exists(README_CN_PATH))) {
-    await write(README_CN_PATH, getDefaultReadmeCnContent());
+  for (const [path, content] of [
+    [README_EN_PATH, getDefaultReadmeEnContent()],
+    [README_CN_PATH, getDefaultReadmeCnContent()],
+  ] as const) {
+    if (await exists(path)) continue;
+    const logo = defaultReadmeLogoPath(path);
+    if (writeBinary && !(await exists(logo))) {
+      await writeBinary(logo, defaultReadmeLogoBytes());
+    }
+    await write(path, content);
     created = true;
   }
   if (!(await exists(MERMAID_DEMO_PATH))) {

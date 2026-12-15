@@ -457,6 +457,7 @@ export const useAppStore = create<AppState & AppActions>((set, get) => ({
             await vaultService.write(path, content, true);
           },
           alreadySeeded,
+          (path, bytes) => vaultService.writeBinary(path, bytes),
         );
         defaultNotesSeededVaults.add(seedKey);
         logStartup("mountVault: ensureDefaultReadme done", created ? "created defaults" : "skipped or present");

@@ -393,6 +393,12 @@ textarea:focus-visible {
   color: var(--chestnut-accent);
 }
 
+.chestnut-toolbar-icon-btn[data-tour-focus] {
+  background: color-mix(in srgb, var(--chestnut-accent) 18%, transparent);
+  color: var(--chestnut-accent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--chestnut-accent) 55%, transparent);
+}
+
 .chestnut-toolbar-icon-btn[aria-pressed="true"]:hover {
   background: color-mix(in srgb, var(--chestnut-accent) 20%, transparent);
   color: var(--chestnut-accent-hover);
@@ -2112,6 +2118,229 @@ body.chestnut-file-tree-dragging .chestnut-file-tree-item {
 
 .chestnut-pdf-export-overlay {
   z-index: 1150;
+}
+
+/* First-run tour: scrim under menus (z 1000) so they stay usable; ring / card / skip above menus, under dialogs (1090+). */
+.chestnut-tour-scrim {
+  position: fixed;
+  z-index: 900;
+  background: rgb(15 23 42 / 42%);
+  transition: top 0.28s var(--chestnut-ease), left 0.28s var(--chestnut-ease), width 0.28s var(--chestnut-ease),
+    height 0.28s var(--chestnut-ease);
+}
+
+[data-theme="dark"] .chestnut-tour-scrim {
+  background: rgb(0 0 0 / 58%);
+}
+
+.chestnut-tour-ring {
+  position: fixed;
+  z-index: 1005;
+  border: 2px solid var(--chestnut-accent);
+  border-radius: var(--chestnut-radius);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--chestnut-accent) 22%, transparent);
+  pointer-events: none;
+  transition: top 0.28s var(--chestnut-ease), left 0.28s var(--chestnut-ease), width 0.28s var(--chestnut-ease),
+    height 0.28s var(--chestnut-ease);
+}
+
+.chestnut-tour-skip {
+  position: fixed;
+  top: 52px;
+  right: 16px;
+  z-index: 1010;
+  padding: 5px 12px;
+  border: 1px solid color-mix(in srgb, #fff 40%, transparent);
+  border-radius: 999px;
+  background: rgb(15 23 42 / 35%);
+  color: #fff;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.chestnut-tour-skip:hover {
+  background: rgb(15 23 42 / 55%);
+}
+
+.chestnut-tour-card {
+  position: fixed;
+  z-index: 1010;
+  width: 320px;
+  max-width: calc(100vw - 24px);
+  box-sizing: border-box;
+  padding: 14px 16px 12px;
+  border-radius: var(--chestnut-card-radius);
+  background: var(--chestnut-card);
+  color: var(--chestnut-text);
+  box-shadow: var(--chestnut-shadow);
+  transition: top 0.28s var(--chestnut-ease), left 0.28s var(--chestnut-ease);
+}
+
+[data-theme="dark"] .chestnut-tour-card {
+  box-shadow: 0 0 0 1px var(--chestnut-separator), var(--chestnut-shadow);
+}
+
+.chestnut-tour-kicker {
+  font-size: 11px;
+  color: var(--chestnut-accent);
+}
+
+.chestnut-tour-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.chestnut-tour-followed {
+  font-size: 12px;
+  font-weight: 400;
+  color: #2f9e5b;
+}
+
+.chestnut-tour-desc {
+  margin-top: 6px;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--chestnut-text-muted);
+}
+
+.chestnut-tour-em {
+  font-style: normal;
+  font-weight: 600;
+  color: var(--chestnut-accent);
+}
+
+.chestnut-tour-points {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.chestnut-tour-point {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--chestnut-accent) 14%, transparent);
+  color: var(--chestnut-accent);
+  font-size: 11.5px;
+}
+
+.chestnut-tour-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 14px;
+}
+
+.chestnut-tour-dots {
+  display: flex;
+  gap: 5px;
+}
+
+.chestnut-tour-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--chestnut-separator);
+  transition: background 0.2s var(--chestnut-ease), width 0.2s var(--chestnut-ease);
+}
+
+.chestnut-tour-dot.is-past {
+  background: var(--chestnut-text-muted);
+}
+
+.chestnut-tour-dot.is-current {
+  width: 16px;
+  border-radius: 3px;
+  background: var(--chestnut-accent);
+}
+
+.chestnut-tour-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.chestnut-tour-btn {
+  padding: 5px 12px;
+  border: 1px solid var(--chestnut-separator);
+  border-radius: 999px;
+  background: var(--chestnut-card);
+  color: var(--chestnut-text);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.chestnut-tour-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.chestnut-tour-btn--primary {
+  border-color: var(--chestnut-accent);
+  background: var(--chestnut-accent);
+  color: var(--chestnut-bg-secondary);
+}
+
+.chestnut-tour-btn--primary:hover {
+  background: var(--chestnut-accent-hover);
+}
+
+.chestnut-tour-finish {
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 22px 22px 18px;
+  text-align: center;
+}
+
+.chestnut-tour-finish .chestnut-tour-desc {
+  margin-top: 0;
+}
+
+.chestnut-tour-finish .chestnut-tour-actions {
+  margin-top: 6px;
+}
+
+/* Menus sit above the scrim, so the export step dims / accents inside the menu itself. */
+[data-tour-step="export"] .chestnut-context-menu-item:not([data-onboarding="export-item"]) {
+  opacity: 0.35;
+}
+
+[data-tour-step="export"] .chestnut-context-menu-item[data-onboarding="export-item"] {
+  background: color-mix(in srgb, var(--chestnut-accent) 12%, transparent);
+  color: var(--chestnut-accent);
+}
+
+.chestnut-tour-notice {
+  position: fixed;
+  z-index: 1010;
+  transform: translate(-50%, calc(-100% - 8px));
+  padding: 6px 10px;
+  border-radius: var(--chestnut-radius-sm);
+  background: var(--chestnut-text);
+  color: var(--chestnut-bg-secondary);
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: var(--chestnut-shadow);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chestnut-tour-scrim,
+  .chestnut-tour-ring,
+  .chestnut-tour-card,
+  .chestnut-tour-dot {
+    transition: none;
+  }
 }
 
 .chestnut-drop-overlay {

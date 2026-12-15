@@ -48,6 +48,7 @@ export function ToolbarImportMarkdownButton() {
     <>
       <ToolbarIconButton
         label={t("toolbar.importMarkdownTooltip")}
+        onboarding="import"
         onClick={(event) => {
           if (menu) {
             setMenu(null);
@@ -65,6 +66,7 @@ export function ToolbarImportMarkdownButton() {
           <button
             type="button"
             className="chestnut-context-menu-item"
+            data-onboarding="import-item"
             onClick={() => run(() => importAndOpenPickedMarkdownFiles())}
           >
             {t("toolbar.importFiles")}
@@ -72,6 +74,7 @@ export function ToolbarImportMarkdownButton() {
           <button
             type="button"
             className="chestnut-context-menu-item"
+            data-onboarding="import-item"
             onClick={() => run(() => importAndOpenPickedFolder())}
           >
             {t("toolbar.importFolder")}

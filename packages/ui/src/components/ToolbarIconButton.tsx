@@ -6,6 +6,7 @@ export function ToolbarIconButton({
   children,
   pressed,
   className,
+  onboarding,
 }: {
   label: string;
   onClick: (event: MouseEvent<HTMLButtonElement>) => void;
@@ -13,6 +14,8 @@ export function ToolbarIconButton({
   /** When set, marks the button as a toggle (aria-pressed). */
   pressed?: boolean;
   className?: string;
+  /** Anchor id for the first-run tour. */
+  onboarding?: string;
 }) {
   return (
     <button
@@ -22,6 +25,7 @@ export function ToolbarIconButton({
       aria-label={label}
       aria-pressed={pressed === undefined ? undefined : pressed}
       data-tooltip={label}
+      data-onboarding={onboarding}
     >
       {children}
     </button>

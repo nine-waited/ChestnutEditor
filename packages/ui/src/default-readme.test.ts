@@ -48,6 +48,23 @@ describe("ensureDefaultReadme", () => {
     expect(written).toEqual([README_EN_PATH, README_CN_PATH, MERMAID_DEMO_PATH]);
   });
 
+  it("puts the logo in each welcome note's _pic folder", async () => {
+    const binaries: Array<{ path: string; size: number }> = [];
+    await ensureDefaultReadme(
+      async () => false,
+      async () => {},
+      false,
+      async (path, bytes) => {
+        binaries.push({ path, size: bytes.length });
+      },
+    );
+    expect(binaries.map((item) => item.path)).toEqual([
+      "README_en_pic/chestnut-logo.png",
+      "README_cn_pic/chestnut-logo.png",
+    ]);
+    expect(binaries.every((item) => item.size > 1000)).toBe(true);
+  });
+
   it("does not recreate notes after the vault has already been seeded", async () => {
     const written: string[] = [];
     const created = await ensureDefaultReadme(

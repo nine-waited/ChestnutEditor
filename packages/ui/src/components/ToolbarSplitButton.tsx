@@ -16,6 +16,7 @@ export function ToolbarSplitButton() {
     <ToolbarIconButton
       label={split ? t("toolbar.splitOnTooltip") : t("toolbar.splitOffTooltip")}
       pressed={split}
+      onboarding="split"
       onClick={() => {
         workspaceStore.toggleSplit();
         syncOutlineDefaultsForSplit(workspaceStore.isSplit());

@@ -8,6 +8,7 @@ import { SettingsKeyboardShortcuts } from "./SettingsKeyboardShortcuts.js";
 import { SettingsDeleteImageFilesToggle } from "./SettingsDeleteImageFilesToggle.js";
 import { SettingsKeepNetworkImagesToggle } from "./SettingsKeepNetworkImagesToggle.js";
 import { SettingsPlugins } from "./SettingsPlugins.js";
+import { startOnboarding } from "../onboarding/onboarding-store.js";
 
 export function SettingsPanel() {
   const t = useT();
@@ -72,6 +73,14 @@ export function SettingsPanel() {
         <h3>{t("settings.shortcuts")}</h3>
         <p style={{ color: "var(--chestnut-text-muted)", fontSize: 13 }}>{t("settings.shortcutsHint")}</p>
         <SettingsKeyboardShortcuts />
+      </section>
+
+      <section className="chestnut-settings-group">
+        <h3>{t("settings.onboarding")}</h3>
+        <p style={{ color: "var(--chestnut-text-muted)", fontSize: 13 }}>{t("settings.onboardingHint")}</p>
+        <button type="button" onClick={() => void startOnboarding()}>
+          {t("settings.onboardingReplay")}
+        </button>
       </section>
     </div>
   );

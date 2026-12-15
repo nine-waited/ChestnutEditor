@@ -19,6 +19,7 @@ function SidebarNavButton({
   className = "",
   disabled = false,
   pressed = false,
+  onboarding,
 }: {
   label: string;
   onClick: () => void;
@@ -26,6 +27,7 @@ function SidebarNavButton({
   className?: string;
   disabled?: boolean;
   pressed?: boolean;
+  onboarding?: string;
 }) {
   return (
     <button
@@ -36,6 +38,7 @@ function SidebarNavButton({
       aria-label={label}
       aria-pressed={pressed}
       data-tooltip={label}
+      data-onboarding={onboarding}
     >
       {children}
     </button>
@@ -66,6 +69,7 @@ export function SidebarNav() {
       <SidebarNavButton
         label={showNotePicFolders ? t("fileTree.hidePicFolders") : t("fileTree.showPicFolders")}
         onClick={toggleShowNotePicFolders}
+        onboarding="pic-toggle"
       >
         {showNotePicFolders ? <EyeIcon /> : <EyeOffIcon />}
       </SidebarNavButton>

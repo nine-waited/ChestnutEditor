@@ -886,6 +886,7 @@ function FileTreeContextMenuExportPdfItem({
     <button
       type="button"
       className={`chestnut-context-menu-item${desktopOnly ? " chestnut-context-menu-item--disabled" : ""}`}
+      data-onboarding="export-item"
       onClick={() => {
         if (desktopOnly) return;
         onRun(async () => {
@@ -918,6 +919,7 @@ function FileTreeContextMenuExportMarkdownItem({
     <button
       type="button"
       className={`chestnut-context-menu-item${desktopOnly ? " chestnut-context-menu-item--disabled" : ""}`}
+      data-onboarding="export-item"
       onClick={() => {
         if (desktopOnly) return;
         onRun(async () => {
@@ -950,6 +952,7 @@ function FileTreeContextMenuExportZipItem({
     <button
       type="button"
       className={`chestnut-context-menu-item${desktopOnly ? " chestnut-context-menu-item--disabled" : ""}`}
+      data-onboarding="export-item"
       onClick={() => {
         if (desktopOnly) return;
         onRun(async () => {

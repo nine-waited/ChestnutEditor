@@ -26,6 +26,7 @@ export function ToolbarAlwaysOnTopButton() {
     <ToolbarIconButton
       label={label}
       pressed={alwaysOnTop}
+      onboarding="always-on-top"
       onClick={() => {
         if (busy) return;
         const next = !alwaysOnTop;

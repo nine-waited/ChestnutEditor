@@ -201,6 +201,61 @@ const en: MessageTable = {
   "settings.shortcuts": "Keyboard shortcuts",
   "settings.shortcutsHint": "Use formats like Ctrl+Shift+F or Shift+Shift (double-tap Shift). Press Enter or blur to save.",
   "settings.shortcutsReset": "Reset to defaults",
+  "settings.onboarding": "Getting started",
+  "settings.onboardingHint": "Walk through image management and the core features again.",
+  "settings.onboardingReplay": "Replay the tour",
+  "onboarding.aria": "Getting started tour",
+  "onboarding.skip": "Skip tour",
+  "onboarding.prev": "Back",
+  "onboarding.next": "Next",
+  "onboarding.start": "Start writing",
+  "onboarding.replay": "Replay",
+  "onboarding.followed": "Done",
+  "onboarding.deleteImageBlocked": "Images can't be deleted during the tour",
+  "onboarding.finishTitle": "You're all set",
+  "onboarding.finishBody": "Leave the images to Chestnut and just write. You can replay this tour from Settings anytime.",
+  "onboarding.kicker.image": "Images manage themselves",
+  "onboarding.kicker.organize": "Organize",
+  "onboarding.kicker.share": "Share",
+  "onboarding.kicker.import": "Move in",
+  "onboarding.kicker.efficiency": "Productivity",
+  "onboarding.image.title": "Click an image — the tools are right here",
+  "onboarding.image.desc":
+    "The grey line above is the image **source**: it shows exactly where the image lives. Edit it and the image follows instantly.",
+  "onboarding.image.points": "Description|Copy|Zoom|Pin to desktop|Delete",
+  "onboarding.picDir.title": "_pic is this note's image folder",
+  "onboarding.picDir.desc": "The logo lives in **{picDir}**. Its lifecycle **follows** the note:",
+  "onboarding.picDir.points": "Deleted with the note|Moved with the note|Cut / copied with the note",
+  "onboarding.picToggle.title": "Too busy? Hide _pic in one click",
+  "onboarding.picToggle.desc": "Image folders are managed for you, so the file tree **can hide them**. Show them again whenever you need.",
+  "onboarding.picToggle.points": "",
+  "onboarding.pin.title": "Pin the notes you use most",
+  "onboarding.pin.desc":
+    "Right-click a note and choose Pin, or simply **drag it to the top**. A pin is a **shortcut** — the file stays where it is.",
+  "onboarding.pin.points": "Right-click → Pin|Drag to top",
+  "onboarding.export.title": "Export — images included",
+  "onboarding.export.desc":
+    "Right-click a note to export it as a **Markdown folder**, **ZIP** or **PDF**. Everything lands in **target**.",
+  "onboarding.export.points": "MD folder|ZIP|PDF",
+  "onboarding.exportResult.markdown.title": "The exported MD folder",
+  "onboarding.exportResult.markdown.desc":
+    "The note is exported to the **{dir}** folder. Its images go into **the same folder** and are linked by **relative paths**, so the whole folder opens anywhere.",
+  "onboarding.exportResult.markdown.points": "MD file|Images alongside|Relative paths",
+  "onboarding.exportResult.file.title": "Output lives in target",
+  "onboarding.exportResult.file.desc":
+    "The **{file}** you just exported, like all other exports, goes into **target**, easy to find anytime.",
+  "onboarding.exportResult.file.points": "",
+  "onboarding.exportResult.none.title": "All output lives in target",
+  "onboarding.exportResult.none.desc": "Exported MD folders, ZIPs and PDFs all go into **target**, easy to find and clean up.",
+  "onboarding.exportResult.none.points": "",
+  "onboarding.import.title": "Bring your old notes over",
+  "onboarding.import.desc":
+    "Import **MD**, **ZIP** or **a whole folder**, or just drop them on the window; images go into each note's own _pic.",
+  "onboarding.import.points": "MD|ZIP|Folder|Drag & drop",
+  "onboarding.layout.title": "Split view and always on top",
+  "onboarding.layout.desc":
+    "Edit two notes side by side in **split view**, and turn on **always on top** to take notes while reading.",
+  "onboarding.layout.points": "",
   "settings.theme": "Theme",
   "settings.themeLight": "Light",
   "settings.themeDark": "Dark",
@@ -625,6 +680,55 @@ const zhCN: MessageTable = {
   "settings.shortcuts": "快捷键",
   "settings.shortcutsHint": "使用类似 Ctrl+Shift+F、Shift+Shift（双击 Shift）的格式，修改后按 Enter 或点击其他区域保存。",
   "settings.shortcutsReset": "恢复默认",
+  "settings.onboarding": "新手引导",
+  "settings.onboardingHint": "重新走一遍图片自动管理与核心功能的引导。",
+  "settings.onboardingReplay": "重新进入新手引导",
+  "onboarding.aria": "新手引导",
+  "onboarding.skip": "跳过引导",
+  "onboarding.prev": "上一步",
+  "onboarding.next": "下一步",
+  "onboarding.start": "开始使用",
+  "onboarding.replay": "重新播放",
+  "onboarding.followed": "已完成",
+  "onboarding.deleteImageBlocked": "教程过程中不允许删除图片",
+  "onboarding.finishTitle": "准备好了",
+  "onboarding.finishBody": "图片交给 Chestnut 管理，你只管写。随时可在设置中重新播放引导。",
+  "onboarding.kicker.image": "图片自动管理",
+  "onboarding.kicker.organize": "整理",
+  "onboarding.kicker.share": "分享",
+  "onboarding.kicker.import": "迁入",
+  "onboarding.kicker.efficiency": "效率",
+  "onboarding.image.title": "点一下图片，工具都在这",
+  "onboarding.image.desc": "上方灰色一行是图片**源码**，直接告诉你图片存在哪；改它，图片立刻跟着变。",
+  "onboarding.image.points": "设置描述|复制|放大|钉到桌面|删除",
+  "onboarding.picDir.title": "_pic 就是这篇笔记的图片夹",
+  "onboarding.picDir.desc": "刚才的 Logo 就存在 **{picDir}**，它的生命周期**自动跟随** MD：",
+  "onboarding.picDir.points": "随 MD 删除|随 MD 移动|随 MD 剪切 / 复制",
+  "onboarding.picToggle.title": "嫌乱？一键屏蔽 _pic",
+  "onboarding.picToggle.desc": "图片夹交给应用管理，文件树里**可以隐藏**，需要时再打开。",
+  "onboarding.picToggle.points": "",
+  "onboarding.pin.title": "常用笔记置顶",
+  "onboarding.pin.desc": "右键笔记选「置顶」，或直接把笔记**拖到顶部**。置顶是**软链接**，原文件的物理位置不变。",
+  "onboarding.pin.points": "右键置顶|拖到顶部",
+  "onboarding.export.title": "导出，图片一起带走",
+  "onboarding.export.desc": "右键笔记可导出为 **Markdown 目录**、**ZIP** 或 **PDF**，产物统一放在 **target**。",
+  "onboarding.export.points": "MD 目录|ZIP|PDF",
+  "onboarding.exportResult.markdown.title": "导出的 MD 目录",
+  "onboarding.exportResult.markdown.desc":
+    "MD 导出为 **{dir}** 目录：图片会导出到**同一目录**下，并以**相对路径**引用，整个目录拷走就能直接打开。",
+  "onboarding.exportResult.markdown.points": "MD 文件|图片同目录|相对路径",
+  "onboarding.exportResult.file.title": "产物就在 target",
+  "onboarding.exportResult.file.desc": "刚导出的 **{file}** 和其他导出产物都统一放在 **target** 里，随时都能找到。",
+  "onboarding.exportResult.file.points": "",
+  "onboarding.exportResult.none.title": "产物都在 target",
+  "onboarding.exportResult.none.desc": "导出的 MD 目录、ZIP、PDF 都统一放在 **target** 里，方便查找和清理。",
+  "onboarding.exportResult.none.points": "",
+  "onboarding.import.title": "把旧笔记搬进来",
+  "onboarding.import.desc": "导入 **MD**、**ZIP** 或**整个目录**，也能直接拖进窗口；图片自动归入各自的 _pic。",
+  "onboarding.import.points": "MD|ZIP|目录|拖拽",
+  "onboarding.layout.title": "分屏对照，窗口置顶",
+  "onboarding.layout.desc": "左右**双屏**同时编辑两篇笔记；开启**窗口置顶**，边看资料边记。",
+  "onboarding.layout.points": "",
   "settings.theme": "主题",
   "settings.themeLight": "浅色",
   "settings.themeDark": "深色",
@@ -884,9 +988,17 @@ export function applyDocumentLang(locale: Locale): void {
   document.documentElement.lang = locale === "zh-CN" ? "zh-CN" : "en";
 }
 
-const README_EN = `# Welcome to Chestnut Editor
+const README_EN = `![Chestnut](README_en_pic/chestnut-logo.png)
+
+# Welcome to Chestnut Editor
 
 Chestnut Editor is a personal Markdown and Excalidraw editor. Your notes and drawings live as plain files in a folder you control.
+
+## Images manage themselves
+
+- The image above lives in \`README_en_pic/\`, this note's own image folder.
+- Click an image to edit its caption, copy, zoom, pin it to the desktop, or delete it; its Markdown source shows above it.
+- The \`_pic\` folder follows its note: delete, move, cut or copy the note and its images go along.
 
 ## Get started
 
@@ -903,9 +1015,17 @@ Chestnut Editor is a personal Markdown and Excalidraw editor. Your notes and dra
 Start writing your first note here.
 `;
 
-const README_ZH = `# 欢迎使用 Chestnut Editor
+const README_ZH = `![Chestnut](README_cn_pic/chestnut-logo.png)
+
+# 欢迎使用 Chestnut Editor
 
 Chestnut Editor 是一款面向个人的 Markdown 与 Excalidraw 编辑器，笔记与绘图都以普通文件保存在你指定的文件夹中。
+
+## 图片自动管理
+
+- 上面的图片存放在 \`README_cn_pic/\`，也就是这篇笔记专属的图片文件夹。
+- 单击图片即可设置标题、复制、放大、钉到桌面或删除，图片上方会显示它的 Markdown 源码。
+- \`_pic\` 文件夹跟随笔记：删除、移动、剪切或复制笔记时，图片自动一起处理。
 
 ## 快速开始
 

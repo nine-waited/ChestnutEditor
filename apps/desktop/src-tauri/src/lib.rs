@@ -1989,6 +1989,27 @@ fn plugin_download_part(app: &tauri::AppHandle, id: &str) -> Result<PathBuf, Str
     Ok(dir.join(format!("{id}.zip.part")))
 }
 
+/// Removed by the NSIS uninstaller (not on updates), so a reinstall shows the tour again.
+fn onboarding_marker(app: &tauri::AppHandle) -> Result<PathBuf, String> {
+    use tauri::Manager;
+    let dir = app.path().app_local_data_dir().map_err(|e| e.to_string())?;
+    Ok(dir.join("onboarding-done"))
+}
+
+#[tauri::command]
+fn onboarding_done(app: tauri::AppHandle) -> Result<bool, String> {
+    Ok(onboarding_marker(&app)?.exists())
+}
+
+#[tauri::command]
+fn onboarding_mark_done(app: tauri::AppHandle) -> Result<(), String> {
+    let marker = onboarding_marker(&app)?;
+    if let Some(dir) = marker.parent() {
+        fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    }
+    fs::write(&marker, b"1").map_err(|e| e.to_string())
+}
+
 fn looks_like_zip(path: &Path) -> bool {
     use std::io::Read;
     let Ok(mut file) = fs::File::open(path) else {
@@ -2178,6 +2199,8 @@ pub fn run() {
             remove_custom_ui_font,
             store_pin_image_payload,
             take_pin_image_payload,
+            onboarding_done,
+            onboarding_mark_done,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

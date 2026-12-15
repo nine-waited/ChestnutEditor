@@ -51,6 +51,9 @@ import { clearSourceEditorHistory } from "./source-editor-history-cache.js";
 import { registerCoreCommands } from "./commands.js";
 import { ConfirmDialogHost } from "./confirm-dialog.js";
 import { ExportProgressHost } from "./export-progress.js";
+import { isOnboardingDone, markOnboardingDone } from "./onboarding/onboarding-marker.js";
+import { OnboardingOverlay } from "./onboarding/OnboardingOverlay.js";
+import { startOnboarding } from "./onboarding/onboarding-store.js";
 import { UpdateCheckDialogHost } from "./update-check-dialog.js";
 import { restoreTreeFocusFromEditor } from "./file-tree-expand-context.js";
 import { useMarkdownFileDropImport } from "./markdown-drop-import.js";
@@ -437,6 +440,18 @@ export function App() {
     registerCoreCommands();
   }, [locale]);
 
+  const onboardingChecked = useRef(false);
+  useEffect(() => {
+    if (!vaultMounted || onboardingChecked.current) return;
+    onboardingChecked.current = true;
+    void (async () => {
+      if (await isOnboardingDone()) return;
+      await markOnboardingDone();
+      await new Promise((resolve) => setTimeout(resolve, 800));
+      await startOnboarding();
+    })();
+  }, [vaultMounted]);
+
   useEffect(() => {
     if (!isTauri() || vaultMounted || autoMountStarted.current) return;
     autoMountStarted.current = true;
@@ -574,6 +589,7 @@ export function App() {
       <ConfirmDialogHost />
       <FileDropOverlay />
       <ExportProgressHost />
+      <OnboardingOverlay />
       <UpdateCheckDialogHost />
       <GlobalKeyboardShortcuts />
     </div>
