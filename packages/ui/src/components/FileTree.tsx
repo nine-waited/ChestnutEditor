@@ -34,6 +34,7 @@ import {
   revealInFileManager,
 } from "../note-actions.js";
 import { importAndOpenPickedFolder, importAndOpenPickedMarkdownFiles } from "../markdown-bundle-import.js";
+import { selectOsDropHighlight, useFileDropOverlayStore } from "../file-drop-overlay-store.js";
 import { isPickCancelled } from "../vault-path-utils.js";
 import { ExcalidrawGrayIcon, FolderGrayIcon, FolderLockIcon, ImageGrayIcon, MarkdownGrayIcon, PdfGrayIcon, ZipGrayIcon } from "../icons/sidebar-icons.js";
 import { useFileTreeReveal, revealFileInTreeWhenReady, scrollFileTreeElementIntoView } from "../file-tree-expand-context.js";
@@ -1173,7 +1174,9 @@ export function FileTree() {
   } | null>(null);
   const [renamingPath, setRenamingPath] = useState<string | null>(null);
   const [dragging, setDragging] = useState<FileTreeDragPayload | null>(null);
-  const [dropTarget, setDropTarget] = useState<string | null>(null);
+  const [pointerDropTarget, setDropTarget] = useState<string | null>(null);
+  const osDropHighlight = useFileDropOverlayStore(selectOsDropHighlight);
+  const dropTarget = pointerDropTarget ?? osDropHighlight;
   const [dropBeforePath, setDropBeforePath] = useState<string | null>(null);
   const [dropAfterPath, setDropAfterPath] = useState<string | null>(null);
   const [dropIntent, setDropIntent] = useState<FileTreeDropIntent | null>(null);

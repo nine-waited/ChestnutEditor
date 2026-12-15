@@ -2112,6 +2112,132 @@ body.chestnut-file-tree-dragging .chestnut-file-tree-item {
   z-index: 1150;
 }
 
+.chestnut-drop-overlay {
+  --chestnut-drop-scrim: rgb(15 23 42 / 30%);
+  --chestnut-drop-tree-tint: rgb(15 23 42 / 6%);
+  position: fixed;
+  inset: 0;
+  z-index: 1090;
+  pointer-events: none;
+  animation: chestnut-drop-overlay-in 120ms var(--chestnut-ease);
+}
+
+[data-theme="dark"] .chestnut-drop-overlay {
+  --chestnut-drop-scrim: rgb(0 0 0 / 50%);
+  --chestnut-drop-tree-tint: rgb(0 0 0 / 14%);
+}
+
+.chestnut-drop-overlay__scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--chestnut-drop-scrim);
+}
+
+/* Sidebar stays readable: its huge shadow darkens everything else. */
+.chestnut-drop-overlay__window {
+  position: absolute;
+  border-radius: var(--chestnut-card-radius);
+  background: var(--chestnut-drop-tree-tint);
+  box-shadow: 0 0 0 200vmax var(--chestnut-drop-scrim);
+}
+
+.chestnut-drop-overlay__stage {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.chestnut-drop-overlay__card {
+  width: min(360px, 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 22px 24px;
+  text-align: center;
+  background: var(--chestnut-card);
+  border: 2px dashed color-mix(in srgb, var(--chestnut-accent) 70%, transparent);
+  border-radius: 14px;
+  box-shadow: var(--chestnut-shadow);
+  color: var(--chestnut-text);
+}
+
+.chestnut-drop-overlay__icon {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--chestnut-accent);
+  background: color-mix(in srgb, var(--chestnut-accent) 14%, var(--chestnut-card));
+}
+
+.chestnut-drop-overlay__title {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.chestnut-drop-overlay__summary {
+  font-size: 13px;
+}
+
+.chestnut-drop-overlay__detail {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  font-size: 12px;
+  color: var(--chestnut-text-muted);
+}
+
+.chestnut-drop-overlay__detail b {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  color: var(--chestnut-accent);
+}
+
+.chestnut-drop-overlay__card--reject {
+  border-color: color-mix(in srgb, var(--chestnut-error) 70%, transparent);
+}
+
+.chestnut-drop-overlay__card--reject .chestnut-drop-overlay__icon {
+  color: var(--chestnut-error);
+  background: color-mix(in srgb, var(--chestnut-error) 14%, var(--chestnut-card));
+}
+
+.chestnut-drop-overlay__card--reject .chestnut-drop-overlay__detail b {
+  color: var(--chestnut-error);
+}
+
+.chestnut-drop-overlay__card--muted {
+  border-color: var(--chestnut-border);
+}
+
+.chestnut-drop-overlay__card--muted .chestnut-drop-overlay__icon {
+  color: var(--chestnut-text-muted);
+  background: var(--chestnut-fill);
+}
+
+@keyframes chestnut-drop-overlay-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chestnut-drop-overlay {
+    animation: none;
+  }
+}
+
 .chestnut-pdf-export-dialog {
   width: min(360px, 90vw);
   background: var(--chestnut-card);

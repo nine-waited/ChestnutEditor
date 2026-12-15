@@ -1,6 +1,6 @@
 import type { VaultAdapter, VaultEntry } from "@chestnut/core";
 import { joinPath, normalizePath } from "@chestnut/core";
-import { droppedPathsFromOsDropPayload } from "./os-drop-paths.js";
+import { parseOsDragEvent, type OsDragEvent } from "./os-drop-paths.js";
 
 function isTauriRuntime(): boolean {
   return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
@@ -243,11 +243,21 @@ export async function unwatchVaultFolder(): Promise<void> {
 
 /** Listen for files dropped from the OS file manager onto the desktop webview. */
 export async function listenOsFileDrop(onDrop: (paths: string[]) => void): Promise<() => void> {
+  return listenOsFileDrag((event) => {
+    if (event.type === "drop") onDrop(event.paths);
+  });
+}
+
+/**
+ * Hover and drop events for OS file-manager drags. A drop may arrive twice
+ * (webview + window channel); callers dedupe.
+ */
+export async function listenOsFileDrag(onEvent: (event: OsDragEvent) => void): Promise<() => void> {
   if (!isTauriRuntime()) return () => {};
 
   const emit = (payload: unknown) => {
-    const paths = droppedPathsFromOsDropPayload(payload);
-    if (paths.length > 0) onDrop(paths);
+    const event = parseOsDragEvent(payload);
+    if (event) onEvent(event);
   };
 
   const stops: Array<() => void> = [];

@@ -34,6 +34,7 @@ import { ToolbarIconButton } from "./components/ToolbarIconButton.js";
 import { ToolbarAlwaysOnTopButton } from "./components/ToolbarAlwaysOnTopButton.js";
 import { ToolbarSplitButton } from "./components/ToolbarSplitButton.js";
 import { ToolbarImportMarkdownButton } from "./components/ToolbarImportMarkdownButton.js";
+import { FileDropOverlay } from "./components/FileDropOverlay.js";
 import { ToolbarFeedbackButton } from "./components/ToolbarFeedbackButton.js";
 import { ToolbarCheckUpdateButton } from "./components/ToolbarCheckUpdateButton.js";
 import { QuickOpenIcon, SearchIcon, SettingsIcon, DebugIcon } from "./icons/toolbar-icons.js";
@@ -571,6 +572,7 @@ export function App() {
       <CommandPalette />
       <SearchPanel />
       <ConfirmDialogHost />
+      <FileDropOverlay />
       <ExportProgressHost />
       <UpdateCheckDialogHost />
       <GlobalKeyboardShortcuts />

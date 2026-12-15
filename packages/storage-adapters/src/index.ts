@@ -1,5 +1,10 @@
 export { RemoteRestAdapter, type RemoteConfig } from "./remote.js";
-export { droppedPathsFromOsDropPayload } from "./os-drop-paths.js";
+export {
+  droppedPathsFromOsDropPayload,
+  parseOsDragEvent,
+  type OsDragEvent,
+  type OsDragPosition,
+} from "./os-drop-paths.js";
 export {
   TauriFsAdapter,
   isTauri,
@@ -24,5 +29,6 @@ export {
   watchVaultFolder,
   unwatchVaultFolder,
   listenOsFileDrop,
+  listenOsFileDrag,
   type ExternalFsEntry,
 } from "./tauri.js";

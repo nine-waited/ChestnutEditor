@@ -127,23 +127,41 @@ async function copyImportableImages(
   return rewriteBundleImagesForNote(content, picPrefix, fileNameMap);
 }
 
+function setImportStatus(message: string, missingImages: number): void {
+  const t = getT();
+  useAppStore
+    .getState()
+    .setStatusText(
+      missingImages > 0 ? `${message} ${t("status.importImagesMissing", { count: missingImages })}` : message,
+    );
+}
+
 function openImportedNote(notePath: string, count: number, missingImages: number): void {
   useAppStore.getState().refreshTree();
   fileTreeSelection.setSelectedFilePath(notePath);
   void revealFileInTreeWhenReady(notePath);
   workspaceStore.openFile(notePath);
   const t = getT();
-  const imported =
+  setImportStatus(
     count > 1
       ? t("status.importMarkdownSuccessMultiple", { count })
-      : t("status.importMarkdownSuccess", { path: notePath });
-  useAppStore
-    .getState()
-    .setStatusText(
-      missingImages > 0
-        ? `${imported} ${t("status.importImagesMissing", { count: missingImages })}`
-        : imported,
-    );
+      : t("status.importMarkdownSuccess", { path: notePath }),
+    missingImages,
+  );
+}
+
+function revealImportedFolder(folderPath: string, count: number, missingImages: number): void {
+  useAppStore.getState().refreshTree();
+  fileTreeSelection.setSelectedFolderPath(folderPath);
+  void revealFileInTreeWhenReady(folderPath);
+  setImportStatus(getT()("status.importFolderSuccess", { path: folderPath, count }), missingImages);
+}
+
+interface ImportResult {
+  /** Notes from directly picked / dropped `.md` and `.zip`; these get opened. */
+  openable: string[];
+  folderRoots: string[];
+  noteCount: number;
 }
 
 function importProgressLabel(paths: string[]): string {
@@ -160,10 +178,10 @@ async function importSourcesWithProgress(
   sources: ImportSources,
   destDir: string,
   stats: ImportImageStats,
-): Promise<string[]> {
+): Promise<ImportResult> {
   const { markdown, zip, folders } = sources;
   const all = [...folders, ...zip, ...markdown];
-  if (all.length === 0) return [];
+  if (all.length === 0) return { openable: [], folderRoots: [], noteCount: 0 };
 
   const progress = useExportProgressStore.getState();
   progress.start({
@@ -188,14 +206,14 @@ async function importSourcesWithProgress(
       folderNodes.reduce((sum, node) => sum + countImportFolderFiles(node), 0);
     if (total === 0) throw new EmptyImportFolderError();
 
-    const notes: string[] = [];
+    const result: ImportResult = { openable: [], folderRoots: [], noteCount: 0 };
     let done = 0;
     const setSlice = (phase: ExportPhase, fraction: number) => {
       const pct = Math.round(((done + fraction) / total) * 92);
       progress.setProgress(Math.min(92, Math.max(4, pct)), phase);
     };
 
-    const importZip = async (zipAbsPath: string, dir: string) => {
+    const importZip = async (zipAbsPath: string, dir: string): Promise<string[]> => {
       setSlice("render", 0);
       const imported = await importMarkdownNotesFromZipPath(
         zipAbsPath,
@@ -203,33 +221,37 @@ async function importSourcesWithProgress(
         (i, n) => setSlice("images", n > 0 ? i / n : 1),
         stats,
       );
-      notes.push(...imported);
+      result.noteCount += imported.length;
       done += 1;
       setSlice("save", 0);
       await yieldToUi();
+      return imported;
     };
 
-    const importMd = async (mdAbsPath: string, dir: string) => {
+    const importMd = async (mdAbsPath: string, dir: string): Promise<string> => {
       setSlice("generate", 0);
-      notes.push(await importMarkdownBundleFromMdPath(mdAbsPath, dir, stats));
+      const notePath = await importMarkdownBundleFromMdPath(mdAbsPath, dir, stats);
+      result.noteCount += 1;
       done += 1;
       await yieldToUi();
+      return notePath;
     };
 
-    const importFolder = async (node: ImportFolderNode, parentDir: string) => {
+    const importFolder = async (node: ImportFolderNode, parentDir: string): Promise<string> => {
       const vaultDir = await vaultService.createFolder(parentDir, node.name);
       for (const zipAbsPath of node.zip) await importZip(zipAbsPath, vaultDir);
       for (const mdAbsPath of node.markdown) await importMd(mdAbsPath, vaultDir);
       for (const child of node.children) await importFolder(child, vaultDir);
+      return vaultDir;
     };
 
-    for (const node of folderNodes) await importFolder(node, destDir);
-    for (const zipAbsPath of zip) await importZip(zipAbsPath, destDir);
-    for (const mdAbsPath of markdown) await importMd(mdAbsPath, destDir);
+    for (const node of folderNodes) result.folderRoots.push(await importFolder(node, destDir));
+    for (const zipAbsPath of zip) result.openable.push(...(await importZip(zipAbsPath, destDir)));
+    for (const mdAbsPath of markdown) result.openable.push(await importMd(mdAbsPath, destDir));
 
     progress.setProgress(96, "save");
     await progress.finishSuccess();
-    return notes;
+    return result;
   } catch (err) {
     progress.fail();
     throw err;
@@ -264,9 +286,13 @@ export async function importAndOpenSources(
   destDir = resolveNewItemParentDir(),
 ): Promise<void> {
   const stats = createImportImageStats();
-  const notes = await importSourcesWithProgress(sources, destDir, stats);
-  if (notes.length === 0) return;
-  openImportedNote(notes[notes.length - 1]!, notes.length, stats.missingImages);
+  const { openable, folderRoots, noteCount } = await importSourcesWithProgress(sources, destDir, stats);
+  const lastNote = openable[openable.length - 1];
+  if (lastNote) {
+    openImportedNote(lastNote, noteCount, stats.missingImages);
+  } else if (folderRoots[0] !== undefined) {
+    revealImportedFolder(folderRoots[0], noteCount, stats.missingImages);
+  }
 }
 
 export function importFailedStatusKey(
