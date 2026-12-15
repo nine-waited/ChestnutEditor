@@ -14,6 +14,7 @@
   --chestnut-text: #1c1f24;
   --chestnut-text-muted: #5a616c;
   --chestnut-accent: #b56a32;
+  --chestnut-mark-highlight: #ffe066;
   --chestnut-accent-hover: #9a5728;
   --chestnut-on-accent: #f7f6f4;
   --chestnut-success: #3d8b5c;
@@ -55,6 +56,7 @@
   --chestnut-text: #f5f5f5;
   --chestnut-text-muted: #bcbcbc;
   --chestnut-accent: #f5a76c;
+  --chestnut-mark-highlight: #b56a32;
   --chestnut-accent-hover: #f8bc8f;
   --chestnut-on-accent: #191919;
   --chestnut-success: #73d697;
@@ -3884,7 +3886,7 @@ body.chestnut-file-tree-dragging .chestnut-file-tree-item {
 }
 
 .chestnut-live-pane .milkdown .ProseMirror mark.chestnut-highlight {
-  background: #ffe066;
+  background: var(--chestnut-mark-highlight);
   color: inherit;
 }
 
@@ -3909,7 +3911,7 @@ body.chestnut-file-tree-dragging .chestnut-file-tree-item {
 }
 
 .chestnut-live-pane .milkdown .ProseMirror .chestnut-expanded-highlight {
-  background: #ffe066;
+  background: var(--chestnut-mark-highlight);
 }
 
 .chestnut-live-pane .milkdown .ProseMirror .chestnut-expanded-code {
