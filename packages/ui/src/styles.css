@@ -2580,6 +2580,12 @@ body.chestnut-file-tree-dragging .chestnut-file-tree-item {
   transform-origin: right center;
 }
 
+.milkdown .ProseMirror p.chestnut-image-source-line {
+  color: var(--chestnut-text-muted);
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
 .chestnut-note-image-toolbar__caption-input {
   width: 0;
   min-width: 0;

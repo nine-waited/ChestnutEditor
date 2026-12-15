@@ -18,6 +18,7 @@ import {
   readImageCaptionFromView,
   updateImageCaptionInView,
 } from "../note-image-caption.js";
+import { blurImageSource, imageSourceLinePlugin, showImageSource } from "../note-image-source.js";
 import { getT } from "../i18n/index.js";
 import {
   attachMarkdownEditorContextMenu,
@@ -309,6 +310,7 @@ function MilkdownCrepeEditor({
     crepe.editor.use(headingSourcePrefixPlugin);
     crepe.editor.use(openingDelimiterWrapPlugin);
     crepe.editor.use(markSourceTextPlugin);
+    crepe.editor.use(imageSourceLinePlugin);
     crepe.editor.use(tableToolbarPlugin);
     crepe.editor.use(
       createLiveEditorSelectionStatsPlugin((stats) => {
@@ -567,6 +569,23 @@ function MilkdownCrepeEditor({
               if (!updateImageCaptionInView(ctx, view, img, caption)) return;
               emitEditorMarkdown(ctx, lastEmitted, onChangeRef.current, skipExternalSync);
             });
+          },
+          onShowSource: (img) => {
+            crepe.editor.action((ctx) => {
+              const view = ctx.get(editorViewCtx);
+              const found = findImageNodeAtDom(view, img);
+              if (found) showImageSource(ctx, view, found.pos);
+            });
+          },
+          onImageBlur: () => {
+            try {
+              crepe.editor.action((ctx) => {
+                const view = ctx.get(editorViewCtx);
+                if (!view.isDestroyed) blurImageSource(view);
+              });
+            } catch {
+              // Editor already torn down (mode switch / unmount).
+            }
           },
         }),
         attachLiveEditorScrollLock(editorEl),

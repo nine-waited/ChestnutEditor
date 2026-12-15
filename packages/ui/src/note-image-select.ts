@@ -13,6 +13,10 @@ export interface NoteImageSelectOptions {
   onDelete: (img: HTMLImageElement) => void | Promise<void>;
   onInsertLineBelow: (img: HTMLImageElement) => void;
   onUpdateCaption: (img: HTMLImageElement, caption: string) => void | Promise<void>;
+  /** Show the image's editable Markdown source line above it. */
+  onShowSource?: (img: HTMLImageElement) => void;
+  /** The image was deselected; its source line closes once the caret is not in it either. */
+  onImageBlur?: () => void;
 }
 
 const IMAGE_BLOCK_SELECTOR = [
@@ -74,6 +78,7 @@ export function attachNoteImageSelectHandlers(
     closeCaptionInput();
     selected?.classList.remove("chestnut-note-image--selected");
     selected?.closest(IMAGE_BLOCK_SELECTOR)?.classList.remove("chestnut-note-image-block--selected");
+    if (selected) options.onImageBlur?.();
     selected = null;
     toolbar?.remove();
     toolbar = null;
@@ -127,6 +132,7 @@ export function attachNoteImageSelectHandlers(
     selected = img;
     img.classList.add("chestnut-note-image--selected");
     img.closest(IMAGE_BLOCK_SELECTOR)?.classList.add("chestnut-note-image-block--selected");
+    options.onShowSource?.(img);
 
     const t = getT();
     toolbar = document.createElement("div");
