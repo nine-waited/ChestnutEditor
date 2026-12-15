@@ -67,38 +67,62 @@ export function lookupZipFile(files: ReadonlyMap<string, Uint8Array>, path: stri
   return undefined;
 }
 
+/** Images that could not be found or downloaded; their original links are kept. */
+export interface ImportImageStats {
+  missingImages: number;
+}
+
+export function createImportImageStats(): ImportImageStats {
+  return { missingImages: 0 };
+}
+
 async function copyImportableImagesFromZip(
   content: string,
   mdParent: string,
   notePath: string,
   files: ReadonlyMap<string, Uint8Array>,
+  stats: ImportImageStats,
 ): Promise<string> {
   const picDir = notePicDirPath(notePath);
   const picPrefix = notePicMarkdownPrefix(notePath);
   const fileNameMap = new Map<string, string>();
   const usedNames = new Set<string>();
+  const missing = new Set<string>();
 
   for (const ref of extractMarkdownImageRefs(content)) {
-    if (fileNameMap.has(ref)) continue;
+    if (fileNameMap.has(ref) || missing.has(ref)) continue;
     const importable = resolveImportableImageRef(ref);
     if (!importable) continue;
 
     if (importable.kind === "remote") {
+      let bytes: Uint8Array;
+      try {
+        bytes = await fetchMarkdownImageBytes(importable.url);
+      } catch (err) {
+        console.warn("[Chestnut] import: image download failed, keeping link:", importable.url, err);
+        missing.add(ref);
+        continue;
+      }
       const destName = uniqueDestImageName(importable.suggestedFileName, usedNames);
       fileNameMap.set(ref, destName);
-      const bytes = await fetchMarkdownImageBytes(importable.url);
       await vaultService.writeBinary(joinPath(picDir, destName), bytes);
       continue;
     }
 
-    if (importable.kind !== "local") continue;
-    const bytes = lookupZipFile(files, zipJoin(mdParent, importable.relativePath));
-    if (!bytes) continue;
+    const bytes =
+      importable.kind === "local"
+        ? lookupZipFile(files, zipJoin(mdParent, importable.relativePath))
+        : undefined;
+    if (!bytes) {
+      missing.add(ref);
+      continue;
+    }
     const destName = uniqueDestImageName(importable.fileName, usedNames);
     fileNameMap.set(ref, destName);
     await vaultService.writeBinary(joinPath(picDir, destName), bytes);
   }
 
+  stats.missingImages += missing.size;
   return rewriteBundleImagesForNote(content, picPrefix, fileNameMap);
 }
 
@@ -117,6 +141,7 @@ export async function importMarkdownNotesFromZipBytes(
   bytes: Uint8Array,
   destDir: string,
   onNote?: (imported: number, total: number) => void,
+  stats: ImportImageStats = createImportImageStats(),
 ): Promise<string[]> {
   const files = await loadZipEntryBytes(bytes);
   const mdPaths = listZipMarkdownPaths([...files.keys()]);
@@ -129,7 +154,7 @@ export async function importMarkdownNotesFromZipBytes(
     const content = new TextDecoder("utf-8").decode(raw);
     const title = fileBaseName(mdPath.split("/").pop() ?? mdPath);
     const notePath = await vaultService.createNote(destDir, title);
-    const rewritten = await copyImportableImagesFromZip(content, zipEntryParentDir(mdPath), notePath, files);
+    const rewritten = await copyImportableImagesFromZip(content, zipEntryParentDir(mdPath), notePath, files, stats);
     await vaultService.write(notePath, rewritten, true);
     imported.push(notePath);
     onNote?.(index + 1, mdPaths.length);
@@ -141,8 +166,9 @@ export async function importMarkdownNotesFromZipPath(
   zipAbsPath: string,
   destDir: string,
   onNote?: (imported: number, total: number) => void,
+  stats: ImportImageStats = createImportImageStats(),
 ): Promise<string[]> {
   if (!isTauri()) throw new Error("ZIP import requires desktop app");
   const bytes = await readExternalBinary(zipAbsPath);
-  return importMarkdownNotesFromZipBytes(bytes, destDir, onNote);
+  return importMarkdownNotesFromZipBytes(bytes, destDir, onNote, stats);
 }

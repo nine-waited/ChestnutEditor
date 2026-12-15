@@ -33,7 +33,7 @@ import {
   exportNoteToZip,
   revealInFileManager,
 } from "../note-actions.js";
-import { importAndOpenPickedMarkdownFiles } from "../markdown-bundle-import.js";
+import { importAndOpenPickedFolder, importAndOpenPickedMarkdownFiles } from "../markdown-bundle-import.js";
 import { isPickCancelled } from "../vault-path-utils.js";
 import { ExcalidrawGrayIcon, FolderGrayIcon, FolderLockIcon, ImageGrayIcon, MarkdownGrayIcon, PdfGrayIcon, ZipGrayIcon } from "../icons/sidebar-icons.js";
 import { useFileTreeReveal, revealFileInTreeWhenReady, scrollFileTreeElementIntoView } from "../file-tree-expand-context.js";
@@ -821,13 +821,15 @@ function FileTreeContextMenuPasteItem({
   );
 }
 
-function FileTreeContextMenuImportMarkdownItem({
+function FileTreeContextMenuImportItem({
   destDir,
   blocked,
+  folder,
   onRun,
 }: {
   destDir: string;
   blocked: boolean;
+  folder: boolean;
   onRun: (action: () => void | Promise<unknown>) => void;
 }) {
   const t = useT();
@@ -843,7 +845,8 @@ function FileTreeContextMenuImportMarkdownItem({
         if (disabled) return;
         onRun(async () => {
           try {
-            await importAndOpenPickedMarkdownFiles(destDir);
+            if (folder) await importAndOpenPickedFolder(destDir);
+            else await importAndOpenPickedMarkdownFiles(destDir);
           } catch (err) {
             if (isPickCancelled(err)) return;
             console.error("[Chestnut] import from picker failed:", err);
@@ -852,7 +855,7 @@ function FileTreeContextMenuImportMarkdownItem({
         });
       }}
     >
-      {t("fileTree.importMarkdown")}
+      {t(folder ? "fileTree.importFolder" : "fileTree.importMarkdown")}
     </button>
   );
 }
@@ -1097,7 +1100,8 @@ function FileTreeContextMenu({
       >
         {t("fileTree.newFolder")}
       </button>
-      <FileTreeContextMenuImportMarkdownItem destDir={parentDir} blocked={cannotCreateHere} onRun={run} />
+      <FileTreeContextMenuImportItem destDir={parentDir} blocked={cannotCreateHere} folder={false} onRun={run} />
+      <FileTreeContextMenuImportItem destDir={parentDir} blocked={cannotCreateHere} folder onRun={run} />
       <FileTreeContextMenuRevealItem
         path={target.kind === "root" ? "" : target.path}
         onRun={run}

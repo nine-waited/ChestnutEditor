@@ -1,26 +1,52 @@
 import { useEffect } from "react";
 import { isMarkdown, isZip } from "@chestnut/core";
-import { isTauri, listenOsFileDrop } from "@chestnut/storage-adapters";
+import { isTauri, listDirectory, listenOsFileDrop } from "@chestnut/storage-adapters";
 import { getT } from "./i18n/index.js";
-import { importAndOpenDroppedSources } from "./markdown-bundle-import.js";
+import { importAndOpenSources, importFailedStatusKey } from "./markdown-bundle-import.js";
 import { useAppStore } from "./store.js";
 
 export type ExplorerFileDrop =
-  | { kind: "import"; markdown: string[]; zip: string[] }
+  | { kind: "import"; markdown: string[]; zip: string[]; folders: string[] }
   | { kind: "reject" }
   | { kind: "empty" };
 
 /** @deprecated Use ExplorerFileDrop */
 export type ExplorerMarkdownDrop = ExplorerFileDrop;
 
-/** OS file-manager drops: Markdown notes and exported ZIP archives. */
-export function classifyExplorerFileDrop(paths: string[]): ExplorerFileDrop {
+/** OS file-manager drops: Markdown notes, exported ZIP archives and folders. */
+export function classifyExplorerFileDrop(
+  paths: string[],
+  directories: ReadonlySet<string> = new Set(),
+): ExplorerFileDrop {
   const cleaned = paths.map((path) => path.trim()).filter(Boolean);
   if (cleaned.length === 0) return { kind: "empty" };
-  const markdown = cleaned.filter((path) => isMarkdown(path));
-  const zip = cleaned.filter((path) => isZip(path));
-  if (markdown.length + zip.length !== cleaned.length) return { kind: "reject" };
-  return { kind: "import", markdown, zip };
+  const markdown: string[] = [];
+  const zip: string[] = [];
+  const folders: string[] = [];
+  for (const path of cleaned) {
+    if (directories.has(path)) folders.push(path);
+    else if (isMarkdown(path)) markdown.push(path);
+    else if (isZip(path)) zip.push(path);
+    else return { kind: "reject" };
+  }
+  return { kind: "import", markdown, zip, folders };
+}
+
+async function isExternalDirectory(path: string): Promise<boolean> {
+  try {
+    await listDirectory(path);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function resolveDroppedDirectories(paths: string[]): Promise<Set<string>> {
+  const candidates = paths
+    .map((path) => path.trim())
+    .filter((path) => path && !isMarkdown(path) && !isZip(path));
+  const checks = await Promise.all(candidates.map(async (path) => [path, await isExternalDirectory(path)] as const));
+  return new Set(checks.filter(([, isDir]) => isDir).map(([path]) => path));
 }
 
 export function pathFromDroppedUri(line: string): string | null {
@@ -76,7 +102,7 @@ function shouldHandleDrop(paths: string[]): boolean {
 }
 
 export async function handleExplorerMarkdownDrop(paths: string[]): Promise<void> {
-  const classified = classifyExplorerFileDrop(paths);
+  const classified = classifyExplorerFileDrop(paths, await resolveDroppedDirectories(paths));
   const t = getT();
   const setStatusText = useAppStore.getState().setStatusText;
 
@@ -85,20 +111,20 @@ export async function handleExplorerMarkdownDrop(paths: string[]): Promise<void>
     setStatusText(t("status.importMarkdownDropOnlyMd"));
     return;
   }
-  const dropKey = [...classified.markdown, ...classified.zip];
+  const dropKey = [...classified.markdown, ...classified.zip, ...classified.folders];
   if (!shouldHandleDrop(dropKey) || importInFlight) return;
   if (!useAppStore.getState().vaultMounted) {
     setStatusText(t("status.importMarkdownDropNeedsVault"));
     return;
   }
 
+  const sources = { markdown: classified.markdown, zip: classified.zip, folders: classified.folders };
   importInFlight = true;
   try {
-    await importAndOpenDroppedSources(classified.markdown, classified.zip);
+    await importAndOpenSources(sources);
   } catch (err) {
     console.error("[Chestnut] drop-import failed:", err);
-    const failedZip = classified.zip.length > 0 && classified.markdown.length === 0;
-    setStatusText(t(failedZip ? "status.importZipFailed" : "status.importMarkdownFailed"));
+    setStatusText(t(importFailedStatusKey(sources, err)));
   } finally {
     importInFlight = false;
   }

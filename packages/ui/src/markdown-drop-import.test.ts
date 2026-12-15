@@ -8,6 +8,7 @@ describe("classifyExplorerFileDrop", () => {
       kind: "import",
       markdown: ["C:/notes/a.md", "D:\\drafts\\b.MD"],
       zip: [],
+      folders: [],
     });
   });
 
@@ -16,6 +17,7 @@ describe("classifyExplorerFileDrop", () => {
       kind: "import",
       markdown: [],
       zip: ["C:/target/Note.zip"],
+      folders: [],
     });
   });
 
@@ -24,6 +26,18 @@ describe("classifyExplorerFileDrop", () => {
       kind: "import",
       markdown: ["C:/a.md"],
       zip: ["C:/Note.zip"],
+      folders: [],
+    });
+  });
+
+  it("accepts folders that were confirmed as directories", () => {
+    expect(
+      classifyExplorerFileDrop(["C:/notes", "C:/a.md", "D:\\docs.v2"], new Set(["C:/notes", "D:\\docs.v2"])),
+    ).toEqual({
+      kind: "import",
+      markdown: ["C:/a.md"],
+      zip: [],
+      folders: ["C:/notes", "D:\\docs.v2"],
     });
   });
 

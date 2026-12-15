@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
 
 export function ToolbarIconButton({
   label,
@@ -8,7 +8,7 @@ export function ToolbarIconButton({
   className,
 }: {
   label: string;
-  onClick: () => void;
+  onClick: (event: MouseEvent<HTMLButtonElement>) => void;
   children: ReactNode;
   /** When set, marks the button as a toggle (aria-pressed). */
   pressed?: boolean;
