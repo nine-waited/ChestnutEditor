@@ -17,6 +17,7 @@ import {
   detachFileTreeDragGhost,
   moveFileTreeDragGhost,
 } from "../file-tree-drag-ghost.js";
+import { pointerLeftApp, startOsFileDrag } from "../file-drag-out.js";
 import {
   FILE_TREE_DRAG_LONG_PRESS_MS,
   FILE_TREE_DRAG_MOVE_PX,
@@ -85,6 +86,7 @@ interface PinnedDragSession {
   sourceElement: HTMLElement;
   active: boolean;
   longPressTimer: ReturnType<typeof setTimeout> | null;
+  osHandedOff: boolean;
 }
 
 export function FileTreePinnedBar() {
@@ -204,6 +206,7 @@ export function FileTreePinnedBar() {
         sourceElement,
         active: false,
         longPressTimer: null,
+        osHandedOff: false,
       };
       sessionRef.current = session;
 
@@ -222,6 +225,13 @@ export function FileTreePinnedBar() {
         document.removeEventListener("pointermove", onMove);
         document.removeEventListener("pointerup", finish);
         document.removeEventListener("pointercancel", finish);
+        document.documentElement.removeEventListener("mouseleave", onLeave);
+
+        if (session.osHandedOff) {
+          suppressClickRef.current = true;
+          sessionRef.current = null;
+          return;
+        }
 
         if (session.active) {
           const index = findPinnedInsertBeforeIndex(ev.clientY, pathsRef.current);
@@ -253,13 +263,44 @@ export function FileTreePinnedBar() {
         }
 
         ev.preventDefault();
+        if (pointerLeftApp(ev.clientX, ev.clientY)) {
+          handOff();
+          return;
+        }
         moveFileTreeDragGhost(ev.clientX, ev.clientY);
         setInsertBeforeIndex(findPinnedInsertBeforeIndex(ev.clientY, pathsRef.current));
+      };
+
+      const handOff = () => {
+        if (sessionRef.current !== session || !session.active || session.osHandedOff) return;
+        session.osHandedOff = true;
+        if (session.longPressTimer) {
+          clearTimeout(session.longPressTimer);
+          session.longPressTimer = null;
+        }
+        document.removeEventListener("pointermove", onMove);
+        document.removeEventListener("pointerup", finish);
+        document.removeEventListener("pointercancel", finish);
+        document.documentElement.removeEventListener("mouseleave", onLeave);
+        suppressClickRef.current = true;
+        const current = selectedRef.current;
+        const paths =
+          current.length > 1 && current.includes(session.path)
+            ? pathsRef.current.filter((item) => current.includes(item))
+            : [session.path];
+        endDrag();
+        startOsFileDrag(paths);
+      };
+
+      const onLeave = (ev: globalThis.MouseEvent) => {
+        if (ev.relatedTarget) return;
+        handOff();
       };
 
       document.addEventListener("pointermove", onMove);
       document.addEventListener("pointerup", finish);
       document.addEventListener("pointercancel", finish);
+      document.documentElement.addEventListener("mouseleave", onLeave);
     },
     [beginDrag, endDrag, reorderPinnedFilePaths],
   );

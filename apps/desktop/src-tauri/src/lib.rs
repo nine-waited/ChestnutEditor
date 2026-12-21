@@ -11,6 +11,7 @@ use tauri::Emitter;
 
 #[cfg(windows)]
 mod windows_http;
+mod file_drag;
 
 #[derive(Clone, Serialize, Deserialize)]
 struct PinImagePayload {
@@ -2001,6 +2002,18 @@ fn onboarding_done(app: tauri::AppHandle) -> Result<bool, String> {
     Ok(onboarding_marker(&app)?.exists())
 }
 
+/// OS drag of absolute paths. Runs on the UI thread so the shell can take the mouse button.
+#[tauri::command]
+fn start_file_drag(window: tauri::WebviewWindow, paths: Vec<String>) -> Result<(), String> {
+    let (tx, rx) = std::sync::mpsc::channel();
+    window
+        .run_on_main_thread(move || {
+            let _ = tx.send(file_drag::start_os_file_drag(paths));
+        })
+        .map_err(|e| e.to_string())?;
+    rx.recv().map_err(|e| e.to_string())?
+}
+
 #[tauri::command]
 fn onboarding_mark_done(app: tauri::AppHandle) -> Result<(), String> {
     let marker = onboarding_marker(&app)?;
@@ -2201,6 +2214,7 @@ pub fn run() {
             take_pin_image_payload,
             onboarding_done,
             onboarding_mark_done,
+            start_file_drag,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

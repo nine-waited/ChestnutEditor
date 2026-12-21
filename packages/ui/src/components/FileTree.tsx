@@ -48,11 +48,12 @@ import {
   canDropFileTreeEntry,
   fileTreeDragEntries,
   isFileTreeDragSourcePath,
-  resolveFileTreeDragEntries,
+  resolveFileTreePointerDragEntries,
   sortVaultEntriesByVisibleOrder,
   type FileTreeDragKind,
   type FileTreeDragPayload,
 } from "../file-tree-move.js";
+import { pointerLeftApp, startOsFileDrag } from "../file-drag-out.js";
 import {
   attachFileTreeDragGhost,
   detachFileTreeDragGhost,
@@ -345,7 +346,7 @@ function FileTreeFolderRow({
   const isContextTarget = ctx?.contextMenuPath === folderPath;
   const isActive = Boolean(ctx?.isSelected(folderPath)) && !isContextTarget;
   const isRenaming = ctx?.renamingPath === folderPath;
-  const draggable = !isRenaming && !isPicFolder && !isExportFolder && canDragFileTreeEntry(folderPath, "directory");
+  const draggable = !isRenaming;
   const [draft, setDraft] = useState(folderName);
   const inputRef = useRef<HTMLInputElement>(null);
   const committingRef = useRef(false);
@@ -566,7 +567,7 @@ function FileTreeFileItem({ entry, depth }: { entry: VaultEntry; depth: number }
     }
   };
 
-  const draggable = !isRenaming && canDragFileTreeEntry(entry.path, "file");
+  const draggable = !isRenaming;
   const parentDir = entry.path.includes("/") ? entry.path.slice(0, entry.path.lastIndexOf("/")) : "";
   const canRename = isRenamableFile(entry.path);
 
@@ -1535,10 +1536,10 @@ export function FileTree() {
 
   const handlePointerDown = useCallback(
     (event: PointerEvent, path: string, kind: FileTreeDragKind) => {
-      if (event.button !== 0 || !canDragFileTreeEntry(path, kind)) return;
+      if (event.button !== 0) return;
       if (pointerSessionRef.current) return;
 
-      const rawEntries = resolveFileTreeDragEntries(path, kind);
+      const rawEntries = resolveFileTreePointerDragEntries(path, kind);
       const visible = treeRootRef.current
         ? collectVisibleFileTreeItems(treeRootRef.current)
         : rawEntries;
@@ -1570,11 +1571,30 @@ export function FileTree() {
         document.removeEventListener("pointermove", onMove);
         document.removeEventListener("pointerup", finish);
         document.removeEventListener("pointercancel", finish);
+        document.documentElement.removeEventListener("mouseleave", onLeave);
+
+        if (session.osHandedOff) {
+          suppressClickRef.current = true;
+          pointerSessionRef.current = null;
+          return;
+        }
 
         if (session.active) {
           suppressClickRef.current = true;
-          const intent = resolveFileTreeDropIntent(ev.clientX, ev.clientY, session.payload);
-          const payload = session.payload;
+          const movableEntries = fileTreeDragEntries(session.payload).filter((entry) =>
+            canDragFileTreeEntry(entry.path, entry.kind),
+          );
+          if (movableEntries.length === 0) {
+            endPointerDrag();
+            return;
+          }
+          const payload = {
+            ...session.payload,
+            path: movableEntries[0]!.path,
+            kind: movableEntries[0]!.kind,
+            entries: movableEntries,
+          };
+          const intent = resolveFileTreeDropIntent(ev.clientX, ev.clientY, payload);
           if (intent.type === "openTab") {
             const openable = fileTreeDragEntries(payload).filter(
               (entry) => entry.kind === "file" && isOpenableVaultFile(entry.path),
@@ -1633,14 +1653,41 @@ export function FileTree() {
         }
         if (session.active) {
           ev.preventDefault();
+          if (pointerLeftApp(ev.clientX, ev.clientY)) {
+            handOff();
+            return;
+          }
           moveFileTreeDragGhost(ev.clientX, ev.clientY);
           updateDropTargetAt(ev.clientX, ev.clientY, session.payload);
         }
       };
 
+      const handOff = () => {
+        if (pointerSessionRef.current !== session || !session.active || session.osHandedOff) return;
+        session.osHandedOff = true;
+        if (session.longPressTimer) {
+          clearTimeout(session.longPressTimer);
+          session.longPressTimer = null;
+        }
+        document.removeEventListener("pointermove", onMove);
+        document.removeEventListener("pointerup", finish);
+        document.removeEventListener("pointercancel", finish);
+        document.documentElement.removeEventListener("mouseleave", onLeave);
+        suppressClickRef.current = true;
+        const paths = fileTreeDragEntries(session.payload).map((entry) => entry.path);
+        endPointerDrag();
+        startOsFileDrag(paths);
+      };
+
+      const onLeave = (ev: globalThis.MouseEvent) => {
+        if (ev.relatedTarget) return;
+        handOff();
+      };
+
       document.addEventListener("pointermove", onMove);
       document.addEventListener("pointerup", finish);
       document.addEventListener("pointercancel", finish);
+      document.documentElement.addEventListener("mouseleave", onLeave);
     },
     [beginPointerDrag, endPointerDrag, performMove, performReorder, syncOutlineDefaultsForSplit, updateDropTargetAt],
   );

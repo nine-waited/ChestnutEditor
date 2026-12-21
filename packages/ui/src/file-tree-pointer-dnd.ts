@@ -497,6 +497,8 @@ export interface FileTreePointerDragSession {
   active: boolean;
   longPressTimer: ReturnType<typeof setTimeout> | null;
   didDrag: boolean;
+  /** Set when the drag was handed to the OS; the later pointerup must not drop inside the app. */
+  osHandedOff: boolean;
 }
 
 export function createPointerDragSession(
@@ -517,6 +519,7 @@ export function createPointerDragSession(
     active: false,
     longPressTimer: null,
     didDrag: false,
+    osHandedOff: false,
   };
 }
 

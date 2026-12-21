@@ -86,6 +86,21 @@ export function resolveFileTreeDragEntries(
   return pruned.length > 0 ? pruned : [{ path, kind }];
 }
 
+/**
+ * Items carried when the pointer leaves the window for an OS drag.
+ * Unlike an in-app move, `_pic` images and `target` exports are included.
+ */
+export function resolveFileTreePointerDragEntries(
+  path: string,
+  kind: FileTreeDragKind,
+): FileTreeDragEntry[] {
+  const selected = fileTreeSelection.getSelectedEntries();
+  const inSelection = selected.some((entry) => entry.path === path);
+  const raw = inSelection && selected.length > 1 ? selected : [{ path, kind }];
+  const pruned = pruneNestedVaultEntries(raw);
+  return pruned.length > 0 ? pruned : [{ path, kind }];
+}
+
 /** True when dropping would change the on-disk parent directory. */
 export function isCrossDirectoryDrop(sourcePath: string, targetDir: string): boolean {
   return parentDir(normalizePath(sourcePath)) !== normalizePath(targetDir);
