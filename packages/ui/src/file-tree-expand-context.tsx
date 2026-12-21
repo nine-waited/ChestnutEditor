@@ -126,6 +126,13 @@ export function restoreTreeFocusFromEditor(paneId: PaneId): void {
   void revealFileInTreeWhenReady(path);
 }
 
+/** Tab click: locate even when this file is already the active tab. */
+export function revealTabFile(path: string | undefined): void {
+  if (!path) return;
+  fileTreeSelection.clearRevealFocusSuppress();
+  void revealFileInTreeWhenReady(path);
+}
+
 /** Reveal after async tree refresh; retries until folders expand and the row mounts. */
 export async function revealFileInTreeWhenReady(path: string): Promise<void> {
   const normalized = normalizeVaultPath(path);

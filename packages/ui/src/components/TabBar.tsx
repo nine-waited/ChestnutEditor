@@ -12,6 +12,7 @@ import type { PaneId } from "@chestnut/core";
 import { useT } from "../i18n/index.js";
 import { useAppStore, workspaceStore } from "../store.js";
 import { ExcalidrawGrayIcon, ImageGrayIcon, MarkdownGrayIcon, PdfGrayIcon } from "../icons/sidebar-icons.js";
+import { revealTabFile } from "../file-tree-expand-context.js";
 import { focusMainContent, isFileContentTab } from "../focus-main-content.js";
 import { createAndOpenNote } from "../note-actions.js";
 import {
@@ -453,6 +454,7 @@ export function TabBar({ paneId = "left" }: { paneId?: PaneId }) {
                 return;
               }
               workspaceStore.setActive(item.leaf.id);
+              revealTabFile(item.leaf.path);
               if (isFileContentTab(item.leaf.type)) focusMainContent(paneId);
             }}
             onDoubleClick={() => {
