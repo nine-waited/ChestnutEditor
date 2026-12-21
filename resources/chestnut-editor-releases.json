@@ -1,11 +1,26 @@
 [
   {
+    "tag_name": "v0.9.7",
+    "prerelease": true,
+    "draft": false,
+    "html_url": "https://github.com/nine-waited/ChestnutEditor/releases/tag/v0.9.7",
+    "published_at": "2026-12-21T12:24:38Z",
+    "created_at": "2026-12-21T12:23:35Z",
+    "assets": [
+      {
+        "name": "Chestnut_0.9.7_x64-setup.exe",
+        "browser_download_url": "https://github.com/nine-waited/ChestnutEditor/releases/download/v0.9.7/Chestnut_0.9.7_x64-setup.exe",
+        "size": 6814564
+      }
+    ]
+  },
+  {
     "tag_name": "v0.9.6",
     "prerelease": true,
     "draft": false,
     "html_url": "https://github.com/nine-waited/ChestnutEditor/releases/tag/v0.9.6",
     "published_at": "2026-11-25T17:48:57Z",
-    "created_at": "2026-11-25T17:48:36Z",
+    "created_at": "2026-11-26T06:58:18Z",
     "assets": [
       {
         "name": "Chestnut_0.9.6_x64-setup.exe",
