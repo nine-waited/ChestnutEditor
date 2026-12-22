@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { resolveWelcomeReadmePath } from "../default-readme.js";
+import { prepareTourReadme } from "../default-readme.js";
 import { revealFileInTreeWhenReady } from "../file-tree-expand-context.js";
 import { fileTreeSelection } from "../file-tree-selection.js";
 import { useAppStore, vaultService, workspaceStore } from "../store.js";
@@ -26,16 +26,24 @@ export const useOnboardingStore = create<OnboardingState>((set) => ({
 
 async function resolveContext(): Promise<OnboardingContext> {
   const adapter = vaultService.getAdapter();
-  const locale = useAppStore.getState().locale;
-  const readmePath = adapter
-    ? await resolveWelcomeReadmePath(locale, (path) => adapter.exists(path))
-    : DEFAULT_CTX.readmePath;
+  if (!adapter) return DEFAULT_CTX;
+  const readmePath = await prepareTourReadme(
+    useAppStore.getState().locale,
+    (path) => adapter.exists(path),
+    (path) => vaultService.read(path),
+    async (path, content) => {
+      await vaultService.write(path, content, true);
+    },
+    (path, bytes) => vaultService.writeBinary(path, bytes),
+  );
+  await vaultService.ensureExportTargetDir();
   return { readmePath, picDir: `${readmePath.replace(/\.md$/i, "")}_pic` };
 }
 
 /** Open the welcome note and run the tour from step 1. Never touches the done marker. */
 export async function startOnboarding(): Promise<void> {
   const ctx = await resolveContext();
+  useAppStore.getState().refreshTree();
   useAppStore.getState().setShowNotePicFolders(true);
   fileTreeSelection.setSelectedFilePath(ctx.readmePath);
   void revealFileInTreeWhenReady(ctx.readmePath);

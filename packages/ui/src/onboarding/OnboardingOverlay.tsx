@@ -29,15 +29,19 @@ const EDGE = 12;
 const ESC_OWNERS =
   ".chestnut-context-menu, .chestnut-confirm-overlay, .chestnut-note-image-lightbox, .chestnut-note-image-toolbar--caption-open";
 
-function isVisible(rect: DOMRect): boolean {
-  return rect.width > 0 && rect.height > 0;
+/** Inactive tabs stay laid out under `visibility: hidden`, so a size check alone still finds them. */
+const INACTIVE_SLOT_SELECTOR = ".chestnut-note-pane-slot:not(.is-active), .chestnut-note-mode-slot:not(.is-active)";
+
+function isVisible(el: Element): boolean {
+  const rect = el.getBoundingClientRect();
+  return rect.width > 0 && rect.height > 0 && !el.closest(INACTIVE_SLOT_SELECTOR);
 }
 
 function visibleElements(selectors: string[]): HTMLElement[] {
   const found: HTMLElement[] = [];
   for (const selector of selectors) {
     for (const el of document.querySelectorAll<HTMLElement>(selector)) {
-      if (isVisible(el.getBoundingClientRect())) found.push(el);
+      if (isVisible(el)) found.push(el);
     }
   }
   return found;
@@ -49,10 +53,11 @@ function targetElements(step: OnboardingStep, ctx: OnboardingContext): HTMLEleme
   return visibleElements(step.fallbackTargets(ctx));
 }
 
+const PIN_ITEM_SELECTOR = '[data-onboarding="pin-item"]';
 const EXPORT_ITEM_SELECTOR = '[data-onboarding="export-item"]';
 const CONTEXT_MENU_SELECTOR = ".chestnut-context-menu";
 
-/** Right-click the welcome note's tree row so its export items are on screen. */
+/** Right-click the welcome note's tree row so its pin / export items are on screen. */
 function openNoteContextMenu(readmePath: string): void {
   const row = document.querySelector<HTMLElement>(`[data-file-tree-path="${CSS.escape(readmePath)}"]`);
   if (!row) return;
@@ -70,7 +75,9 @@ function openNoteContextMenu(readmePath: string): void {
 
 /** File-tree and import menus close on any window click. */
 function closeNoteContextMenu(): void {
-  if (document.querySelector(EXPORT_ITEM_SELECTOR)) window.dispatchEvent(new MouseEvent("click"));
+  if (document.querySelector(`${CONTEXT_MENU_SELECTOR} [data-onboarding]`)) {
+    window.dispatchEvent(new MouseEvent("click"));
+  }
 }
 
 const EXPORT_KIND_BY_PREFIX: Partial<Record<ExportPhasePrefix, OnboardingExportKind>> = {
@@ -157,7 +164,7 @@ function dispatchPointer(target: EventTarget, type: "pointerdown" | "pointerup")
 }
 
 function selectedNoteImage(): HTMLElement | null {
-  return document.querySelector<HTMLElement>(".chestnut-note-image-block--selected");
+  return visibleElements([".chestnut-note-image-block--selected"])[0] ?? null;
 }
 
 /** Keep the welcome note's logo selected so its toolbar and source line stay up (saving a caption deselects it). */
@@ -166,9 +173,9 @@ function keepWelcomeImageSelected(signal: { cancelled: boolean }): void {
   const tick = () => {
     if (signal.cancelled) return;
     window.setTimeout(tick, scrolled ? 400 : 150);
-    if (selectedNoteImage() || document.querySelector(KEEP_IMAGE_SELECTION_PAUSERS)) return;
+    if (selectedNoteImage() || visibleElements([KEEP_IMAGE_SELECTION_PAUSERS]).length > 0) return;
     const img = [...document.querySelectorAll<HTMLImageElement>(".chestnut-editor-area .ProseMirror img")].find(
-      (el) => isVisible(el.getBoundingClientRect()),
+      (el) => isVisible(el),
     );
     if (!img) return;
     if (!scrolled) {
@@ -314,15 +321,26 @@ function OnboardingTour() {
 
   // Scroll tree targets into view once.
   useEffect(() => {
-    if (!step || step.id === "image" || step.id === "export") return;
+    if (!step || step.id === "image" || step.id === "pin" || step.id === "export") return;
     const timer = window.setTimeout(() => {
       targetElements(step, ctx)[0]?.scrollIntoView({ block: "nearest" });
     }, 120);
     return () => window.clearTimeout(timer);
   }, [step, ctx]);
 
-  // Export step: open the note's context menu; scroll first, since tree menus close on scroll.
+  // Pin / export steps: open the note's context menu; scroll first, since tree menus close on scroll.
   const readmePath = ctx.readmePath;
+  useEffect(() => {
+    if (step?.id !== "pin") return;
+    const row = document.querySelector<HTMLElement>(`[data-file-tree-path="${CSS.escape(readmePath)}"]`);
+    row?.scrollIntoView({ block: "nearest" });
+    const timer = window.setTimeout(() => openNoteContextMenu(readmePath), 200);
+    return () => {
+      window.clearTimeout(timer);
+      closeNoteContextMenu();
+    };
+  }, [step, readmePath]);
+
   useEffect(() => {
     if (step?.id !== "export") return;
     const row = document.querySelector<HTMLElement>(`[data-file-tree-path="${CSS.escape(readmePath)}"]`);
@@ -459,7 +477,7 @@ function OnboardingTour() {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         const owners = [...document.querySelectorAll(ESC_OWNERS)];
-        const tourMenu = `${EXPORT_ITEM_SELECTOR}, ${IMPORT_ITEM_SELECTOR}`;
+        const tourMenu = `${PIN_ITEM_SELECTOR}, ${EXPORT_ITEM_SELECTOR}, ${IMPORT_ITEM_SELECTOR}`;
         if (!owners.some((el) => !el.querySelector(tourMenu))) close();
         return;
       }

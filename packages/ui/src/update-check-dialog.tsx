@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { openExternalUrl } from "@chestnut/storage-adapters";
 import { CHESTNUT_APP_VERSION } from "./app-version.js";
 import { listenAppInstallerDownloadProgress } from "./app-update-desktop.js";
@@ -52,16 +52,78 @@ export function UpdateCheckDialogHost() {
   const outcome = useUpdateCheckStore((s) => s.outcome);
   const received = useUpdateCheckStore((s) => s.received);
   const total = useUpdateCheckStore((s) => s.total);
+  const sessionActive = useUpdateCheckStore((s) => s.sessionActive);
   const hide = useUpdateCheckStore((s) => s.hide);
   const dismiss = useUpdateCheckStore((s) => s.dismiss);
+  const setStatusText = useAppStore((s) => s.setStatusText);
   const t = useT();
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const minimizeTimerRef = useRef<number | null>(null);
+  const [minimizing, setMinimizing] = useState(false);
 
   const working = isUpdateWorkInProgress(outcome);
 
+  const minimize = useCallback(() => {
+    if (minimizeTimerRef.current !== null) return;
+    const dialog = dialogRef.current;
+    const target = document.querySelector<HTMLElement>(".chestnut-toolbar-check-update-btn");
+    if (!dialog || !target || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      hide();
+      return;
+    }
+    const from = dialog.getBoundingClientRect();
+    const to = target.getBoundingClientRect();
+    dialog.style.setProperty(
+      "--chestnut-minimize-x",
+      `${to.left + to.width / 2 - (from.left + from.width / 2)}px`,
+    );
+    dialog.style.setProperty(
+      "--chestnut-minimize-y",
+      `${to.top + to.height / 2 - (from.top + from.height / 2)}px`,
+    );
+    setMinimizing(true);
+    minimizeTimerRef.current = window.setTimeout(() => {
+      minimizeTimerRef.current = null;
+      setMinimizing(false);
+      hide();
+      target.classList.remove("is-receiving");
+      void target.offsetWidth;
+      target.classList.add("is-receiving");
+      window.setTimeout(() => target.classList.remove("is-receiving"), 360);
+    }, 420);
+  }, [hide]);
+
+  useEffect(
+    () => () => {
+      if (minimizeTimerRef.current !== null) window.clearTimeout(minimizeTimerRef.current);
+    },
+    [],
+  );
+
   const hideOrDismiss = useCallback(() => {
-    if (shouldKeepUpdateSessionOnEscape(outcome)) hide();
+    if (shouldKeepUpdateSessionOnEscape(outcome)) minimize();
     else dismiss();
-  }, [outcome, hide, dismiss]);
+  }, [outcome, minimize, dismiss]);
+
+  const statusPercent = Math.round(progress);
+  const statusBytes =
+    outcome.kind === "downloading" ? formatInstallerDownloadProgress(received, total) : "";
+  const downloadingVersion = outcome.kind === "downloading" ? outcome.version : "";
+  const checking = sessionActive && outcome.kind === "checking";
+
+  useEffect(() => {
+    if (downloadingVersion) {
+      setStatusText(
+        t("status.updateDownloadingProgress", {
+          version: downloadingVersion,
+          bytes: statusBytes,
+          percent: String(statusPercent),
+        }),
+      );
+    } else if (checking) {
+      setStatusText(t("status.updateCheckingProgress", { percent: String(statusPercent) }));
+    }
+  }, [downloadingVersion, checking, statusBytes, statusPercent, setStatusText, t]);
 
   useEffect(() => {
     if (!open) return;
@@ -126,17 +188,20 @@ export function UpdateCheckDialogHost() {
 
   return (
     <div
-      className="chestnut-modal-overlay chestnut-confirm-overlay chestnut-update-check-overlay"
-      onClick={hideOrDismiss}
+      className={`chestnut-modal-overlay chestnut-confirm-overlay chestnut-update-check-overlay${
+        minimizing ? " is-minimizing" : ""
+      }`}
     >
       <div
-        className="chestnut-pdf-export-dialog chestnut-update-check-dialog"
+        ref={dialogRef}
+        className={`chestnut-pdf-export-dialog chestnut-update-check-dialog${
+          minimizing ? " is-minimizing" : ""
+        }`}
         role="dialog"
         aria-modal="true"
         aria-labelledby="chestnut-update-check-title"
         aria-describedby="chestnut-update-check-status"
         aria-busy={working}
-        onClick={(e) => e.stopPropagation()}
       >
         <h2 id="chestnut-update-check-title">{t(titleKey(outcome))}</h2>
         <p className="chestnut-pdf-export-file">
@@ -172,7 +237,7 @@ export function UpdateCheckDialogHost() {
         ) : null}
         <div className="chestnut-confirm-actions">
           {working ? (
-            <button type="button" onClick={() => hide()}>
+            <button type="button" onClick={minimize}>
               {t("update.hide")}
             </button>
           ) : (

@@ -104,6 +104,8 @@ const en: MessageTable = {
   "status.updateReleasePageOpened": "Opened the release page in your browser.",
   "status.updateAvailable": "Update available: {channel} {version}.",
   "status.updateDownloading": "Downloading {version}…",
+  "status.updateDownloadingProgress": "Downloading {version} · {bytes} · {percent}%",
+  "status.updateCheckingProgress": "Checking for updates… {percent}%",
   "status.updateInstallerOpened": "Opened installer for {version}.",
   "status.updateDownloadFailed": "Failed to download the installer.",
   "update.channelRelease": "release",
@@ -125,7 +127,7 @@ const en: MessageTable = {
   "update.close": "Close",
   "update.hide": "Hide",
   "update.retry": "Retry",
-  "update.backgroundHint": "Press Esc to hide. The update continues in the background.",
+  "update.backgroundHint": "Click Hide or press Esc. The update continues in the background, with progress in the status bar.",
   "update.resultNone": "No published release was found.",
   "update.resultCurrent": "Already up to date: {channel} {version}.",
   "update.resultAvailable":
@@ -585,6 +587,8 @@ const zhCN: MessageTable = {
   "status.updateReleasePageOpened": "已在浏览器中打开发布页面。",
   "status.updateAvailable": "发现新版本：{channel} {version}。",
   "status.updateDownloading": "正在下载 {version}…",
+  "status.updateDownloadingProgress": "正在下载 {version} · {bytes} · {percent}%",
+  "status.updateCheckingProgress": "正在检查更新… {percent}%",
   "status.updateInstallerOpened": "已打开 {version} 安装程序。",
   "status.updateDownloadFailed": "下载安装包失败。",
   "update.channelRelease": "正式版",
@@ -605,7 +609,7 @@ const zhCN: MessageTable = {
   "update.close": "关闭",
   "update.hide": "隐藏",
   "update.retry": "重试",
-  "update.backgroundHint": "按 Esc 可暂时关闭，更新会在后台继续。",
+  "update.backgroundHint": "点「隐藏」或按 Esc 收起，更新会在后台继续，进度显示在底部状态栏。",
   "update.resultNone": "未找到已发布版本。",
   "update.resultCurrent": "已是最新{channel}：{version}。",
   "update.resultAvailable": "当前版本 {current}。最新{channel}为 {version}。确定后将下载安装包。",
@@ -988,15 +992,13 @@ export function applyDocumentLang(locale: Locale): void {
   document.documentElement.lang = locale === "zh-CN" ? "zh-CN" : "en";
 }
 
-const README_EN = `![Chestnut](README_en_pic/chestnut-logo.png)
-
-# Welcome to Chestnut Editor
+const README_EN = `# Welcome to Chestnut Editor
 
 Chestnut Editor is a personal Markdown and Excalidraw editor. Your notes and drawings live as plain files in a folder you control.
 
 ## Images manage themselves
 
-- The image above lives in \`README_en_pic/\`, this note's own image folder.
+- The image at the end of this note lives in \`README_en_pic/\`, this note's own image folder.
 - Click an image to edit its caption, copy, zoom, pin it to the desktop, or delete it; its Markdown source shows above it.
 - The \`_pic\` folder follows its note: delete, move, cut or copy the note and its images go along.
 
@@ -1013,17 +1015,17 @@ Chestnut Editor is a personal Markdown and Excalidraw editor. Your notes and dra
 - The vault path in the toolbar shows where files are stored.
 
 Start writing your first note here.
+
+![Chestnut](README_en_pic/chestnut-logo.svg)
 `;
 
-const README_ZH = `![Chestnut](README_cn_pic/chestnut-logo.png)
-
-# 欢迎使用 Chestnut Editor
+const README_ZH = `# 欢迎使用 Chestnut Editor
 
 Chestnut Editor 是一款面向个人的 Markdown 与 Excalidraw 编辑器，笔记与绘图都以普通文件保存在你指定的文件夹中。
 
 ## 图片自动管理
 
-- 上面的图片存放在 \`README_cn_pic/\`，也就是这篇笔记专属的图片文件夹。
+- 文末的图片存放在 \`README_cn_pic/\`，也就是这篇笔记专属的图片文件夹。
 - 单击图片即可设置标题、复制、放大、钉到桌面或删除，图片上方会显示它的 Markdown 源码。
 - \`_pic\` 文件夹跟随笔记：删除、移动、剪切或复制笔记时，图片自动一起处理。
 
@@ -1040,6 +1042,10 @@ Chestnut Editor 是一款面向个人的 Markdown 与 Excalidraw 编辑器，笔
 - 顶部工具栏显示当前知识库路径。
 
 从这里开始，写下属于你的第一条笔记吧。
+
+![Chestnut](README_cn_pic/chestnut-logo.svg)
+
+
 `;
 
 const MERMAID_DEMO = `# Mermaid Demo

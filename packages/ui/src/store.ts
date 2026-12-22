@@ -461,6 +461,9 @@ export const useAppStore = create<AppState & AppActions>((set, get) => ({
         );
         defaultNotesSeededVaults.add(seedKey);
         logStartup("mountVault: ensureDefaultReadme done", created ? "created defaults" : "skipped or present");
+        await vaultService.ensureExportTargetDir().catch((err) => {
+          console.warn("[Chestnut] create export target dir failed:", err);
+        });
       }
       let enabled = get().enabledPlugins.slice(0, 1);
       logStartup("mountVault: list plugins");

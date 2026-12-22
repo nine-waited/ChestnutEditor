@@ -8,6 +8,11 @@ import type { EditorView } from "@milkdown/kit/prose/view";
 import { TextSelection } from "@milkdown/kit/prose/state";
 import { replaceAll, getMarkdown } from "@milkdown/utils";
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState, type MutableRefObject } from "react";
+import {
+  cnWelcomeLogoBlankParagraphsToAdd,
+  ensureCnWelcomeReadmeTrailingBlankLines,
+  isCnWelcomeReadmePath,
+} from "../default-readme.js";
 import { resolveImageSrcForDisplay, savePastedNoteImage } from "../note-images.js";
 import { attachNoteImageSelectHandlers, resolveNoteImage } from "../note-image-select.js";
 import { deleteNoteImageFileOnRemove, getImageVaultPathFromView } from "../note-image-delete.js";
@@ -163,8 +168,40 @@ function insertLineBelowImageAtDom(view: EditorView, img: HTMLImageElement): boo
   return true;
 }
 
-function emitEditorMarkdown(ctx: Ctx, lastEmitted: { current: string }, onChange: (markdown: string) => void, skipExternalSync: { current: boolean }) {
-  const markdown = sanitizeMarkdownHeadingLines(getMarkdown()(ctx));
+function liveEditorMarkdown(ctx: Ctx, notePath: string): string {
+  return ensureCnWelcomeReadmeTrailingBlankLines(
+    notePath,
+    sanitizeMarkdownHeadingLines(getMarkdown()(ctx)),
+  );
+}
+
+/** Live mode drops trailing blank lines, so put three empty paragraphs back under the README_cn logo. */
+function appendCnWelcomeLogoBlankParagraphs(view: EditorView, notePath: string): void {
+  const blocks: Array<{ logo: boolean; emptyParagraph: boolean }> = [];
+  view.state.doc.forEach((node) => {
+    const src = String(node.attrs.src ?? "");
+    const isImage = node.type.name.toLowerCase().includes("image");
+    blocks.push({
+      logo: isImage && (src.includes("chestnut-logo.svg") || isCnWelcomeReadmePath(notePath)),
+      emptyParagraph: node.type.name === "paragraph" && node.content.size === 0,
+    });
+  });
+  const add = cnWelcomeLogoBlankParagraphsToAdd(notePath, blocks);
+  const paragraph = view.state.schema.nodes.paragraph;
+  if (add <= 0 || !paragraph) return;
+  let tr = view.state.tr;
+  for (let i = 0; i < add; i++) tr = tr.insert(tr.doc.content.size, paragraph.create());
+  view.dispatch(tr.setMeta("addToHistory", false));
+}
+
+function emitEditorMarkdown(
+  ctx: Ctx,
+  lastEmitted: { current: string },
+  onChange: (markdown: string) => void,
+  skipExternalSync: { current: boolean },
+  notePath = "",
+) {
+  const markdown = liveEditorMarkdown(ctx, notePath);
   if (markdown === lastEmitted.current) return;
   lastEmitted.current = markdown;
   skipExternalSync.current = true;
@@ -177,6 +214,7 @@ function scheduleInsertedImageEmptyCaption(
   lastEmitted: { current: string },
   skipExternalSync: { current: boolean },
   onChange: (markdown: string) => void,
+  notePath: string,
 ): void {
   let attempts = 0;
   const finalize = () => {
@@ -188,7 +226,7 @@ function scheduleInsertedImageEmptyCaption(
         return;
       }
       normalizeInsertedImageCaption(view, srcPath);
-      emitEditorMarkdown(ctx, lastEmitted, onChange, skipExternalSync);
+      emitEditorMarkdown(ctx, lastEmitted, onChange, skipExternalSync, notePath);
     });
   };
   requestAnimationFrame(finalize);
@@ -248,6 +286,7 @@ function MilkdownCrepeEditor({
         lastEmitted,
         skipExternalSync,
         onChangeRef.current,
+        notePathRef.current ?? "",
       );
       return path;
     };
@@ -323,13 +362,19 @@ function MilkdownCrepeEditor({
     crepe.on((listener) => {
       listener.markdownUpdated((_ctx, markdown) => {
         if (!acceptMarkdownUpdates) {
-          lastEmitted.current = sanitizeMarkdownHeadingLines(markdown);
+          lastEmitted.current = ensureCnWelcomeReadmeTrailingBlankLines(
+            notePathRef.current ?? "",
+            sanitizeMarkdownHeadingLines(markdown),
+          );
           return;
         }
         if (suppressMarkdownEmit.current) {
           return;
         }
-        const sanitized = sanitizeMarkdownHeadingLines(markdown);
+        const sanitized = ensureCnWelcomeReadmeTrailingBlankLines(
+          notePathRef.current ?? "",
+          sanitizeMarkdownHeadingLines(markdown),
+        );
         if (sanitized === lastEmitted.current) return;
         lastEmitted.current = sanitized;
         skipExternalSync.current = true;
@@ -352,7 +397,8 @@ function MilkdownCrepeEditor({
         if (cancelled) return;
         try {
           crepe.editor.action((ctx) => {
-            lastEmitted.current = getMarkdown()(ctx);
+            lastEmitted.current = liveEditorMarkdown(ctx, notePathRef.current ?? "");
+            appendCnWelcomeLogoBlankParagraphs(ctx.get(editorViewCtx), notePathRef.current ?? "");
           });
         } catch {
           // Editor may still be wiring plugins.
@@ -360,7 +406,15 @@ function MilkdownCrepeEditor({
         crepe.setReadonly(readOnlyRef.current);
         setLoading(false);
         guardTimer = setTimeout(() => {
-          if (!cancelled) acceptMarkdownUpdates = true;
+          if (cancelled) return;
+          acceptMarkdownUpdates = true;
+          try {
+            crepe.editor.action((ctx) => {
+              appendCnWelcomeLogoBlankParagraphs(ctx.get(editorViewCtx), notePathRef.current ?? "");
+            });
+          } catch {
+            // Editor may still be wiring plugins.
+          }
         }, MOUNT_MARKDOWN_GUARD_MS);
       })
       .catch((err) => {
@@ -419,7 +473,7 @@ function MilkdownCrepeEditor({
     try {
       let editorMarkdown = "";
       crepe.editor.action((ctx) => {
-        editorMarkdown = getMarkdown()(ctx);
+        editorMarkdown = liveEditorMarkdown(ctx, notePathRef.current ?? "");
       });
 
       if (editorMarkdown === content) {
@@ -447,12 +501,32 @@ function MilkdownCrepeEditor({
           // Editor may still be initializing.
         }
         suppressMarkdownEmit.current = false;
+        try {
+          crepe.editor.action((ctx) => {
+            appendCnWelcomeLogoBlankParagraphs(ctx.get(editorViewCtx), notePathRef.current ?? "");
+          });
+        } catch {
+          // Editor may still be initializing.
+        }
       });
     } catch (err) {
       suppressMarkdownEmit.current = false;
       console.error("[Chestnut] milkdown replaceAll failed:", err);
     }
   }, [content, loading, active, crepeRef]);
+
+  useEffect(() => {
+    if (loading || !active || presentation !== "live") return;
+    const crepe = crepeRef.current;
+    if (!crepe) return;
+    try {
+      crepe.editor.action((ctx) => {
+        appendCnWelcomeLogoBlankParagraphs(ctx.get(editorViewCtx), notePathRef.current ?? "");
+      });
+    } catch {
+      // Editor may still be initializing.
+    }
+  }, [active, loading, presentation, crepeRef, notePath]);
 
   useEffect(() => {
     if (!active || loading) return;
@@ -567,7 +641,13 @@ function MilkdownCrepeEditor({
             await crepe.editor.action((ctx) => {
               const view = ctx.get(editorViewCtx);
               if (!updateImageCaptionInView(ctx, view, img, caption)) return;
-              emitEditorMarkdown(ctx, lastEmitted, onChangeRef.current, skipExternalSync);
+              emitEditorMarkdown(
+                ctx,
+                lastEmitted,
+                onChangeRef.current,
+                skipExternalSync,
+                notePathRef.current ?? "",
+              );
             });
           },
           onShowSource: (img) => {
@@ -877,7 +957,11 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
     const isLive = presentation === "live";
 
     return (
-      <div ref={wrapRef} className={isLive ? "chestnut-milkdown-wrap chestnut-live-pane" : "chestnut-milkdown-wrap"}>
+      <div
+        ref={wrapRef}
+        className={isLive ? "chestnut-milkdown-wrap chestnut-live-pane" : "chestnut-milkdown-wrap"}
+        data-cn-welcome-readme={isLive && isCnWelcomeReadmePath(props.notePath) ? "" : undefined}
+      >
         {isLive ? (
           <div className="chestnut-live-scroll">
             <div className="chestnut-live-editor-inner">

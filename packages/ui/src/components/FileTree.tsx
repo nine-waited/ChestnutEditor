@@ -1034,6 +1034,7 @@ function FileTreeContextMenu({
           <button
             type="button"
             className="chestnut-context-menu-item"
+            data-onboarding="pin-item"
             onClick={() => run(() => useAppStore.getState().togglePinnedFilePath(target.path))}
           >
             {isPinned ? t("fileTree.unpin") : t("fileTree.pin")}

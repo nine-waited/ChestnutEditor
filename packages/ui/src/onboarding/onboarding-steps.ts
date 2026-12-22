@@ -86,7 +86,14 @@ export const ONBOARDING_STEPS: OnboardingStep[] = [
   },
   { id: "picDir", kicker: "image", signal: "click", targets: (ctx) => [treeRow(ctx.picDir)] },
   { id: "picToggle", kicker: "image", signal: "click", targets: () => ['[data-onboarding="pic-toggle"]'] },
-  { id: "pin", kicker: "organize", signal: "pin", targets: (ctx) => [treeRow(ctx.readmePath)] },
+  {
+    id: "pin",
+    kicker: "organize",
+    signal: "pin",
+    targets: () => ['[data-onboarding="pin-item"]'],
+    holePad: 2,
+    fallbackTargets: (ctx) => [treeRow(ctx.readmePath)],
+  },
   {
     id: "export",
     kicker: "share",

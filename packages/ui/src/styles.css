@@ -2311,10 +2311,12 @@ body.chestnut-file-tree-dragging .chestnut-file-tree-item {
 }
 
 /* Menus sit above the scrim, so the export step dims / accents inside the menu itself. */
+[data-tour-step="pin"] .chestnut-context-menu-item:not([data-onboarding="pin-item"]),
 [data-tour-step="export"] .chestnut-context-menu-item:not([data-onboarding="export-item"]) {
   opacity: 0.35;
 }
 
+[data-tour-step="pin"] .chestnut-context-menu-item[data-onboarding="pin-item"],
 [data-tour-step="export"] .chestnut-context-menu-item[data-onboarding="export-item"] {
   background: color-mix(in srgb, var(--chestnut-accent) 12%, transparent);
   color: var(--chestnut-accent);
@@ -2516,6 +2518,49 @@ body.chestnut-file-tree-dragging .chestnut-file-tree-item {
 
 .chestnut-update-check-overlay {
   z-index: 1160;
+  transition:
+    background-color 0.42s ease,
+    backdrop-filter 0.42s ease;
+}
+
+.chestnut-update-check-overlay.is-minimizing {
+  background-color: transparent;
+  backdrop-filter: blur(0);
+  pointer-events: none;
+}
+
+.chestnut-update-check-dialog.is-minimizing {
+  animation: chestnut-update-minimize 0.42s cubic-bezier(0.55, 0.06, 0.68, 0.19) forwards;
+}
+
+@keyframes chestnut-update-minimize {
+  0% {
+    transform: none;
+    opacity: 1;
+  }
+  40% {
+    transform: translate(calc(var(--chestnut-minimize-x) * 0.18), calc(var(--chestnut-minimize-y) * 0.1))
+      scale(0.82, 0.7);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--chestnut-minimize-x), var(--chestnut-minimize-y)) scale(0.04);
+    opacity: 0.15;
+  }
+}
+
+.chestnut-toolbar-check-update-btn.is-receiving {
+  animation: chestnut-update-receive 0.36s ease-out;
+}
+
+@keyframes chestnut-update-receive {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.22);
+  }
 }
 
 .chestnut-update-check-dialog .chestnut-confirm-actions {
@@ -4058,6 +4103,12 @@ body.chestnut-file-tree-dragging .chestnut-file-tree-item {
 .chestnut-live-pane .milkdown .ProseMirror {
   display: flow-root;
   padding: 0 0 48px !important;
+}
+
+/* README_cn logo sits at the end; keep the three restored blank lines a full line tall. */
+.chestnut-live-pane[data-cn-welcome-readme] .milkdown .ProseMirror .milkdown-image-block ~ p {
+  min-height: 24px;
+  padding: 4px 0;
 }
 
 /* Live headings: match note typography; avoid Crepe 42px h1 jump on `# ` input. */
