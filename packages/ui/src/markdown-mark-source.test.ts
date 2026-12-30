@@ -7,6 +7,7 @@ import remarkMath from "remark-math";
 import { Schema, type Mark, type Node } from "@milkdown/kit/prose/model";
 import { EditorState, TextSelection } from "@milkdown/kit/prose/state";
 import { history, undo } from "@milkdown/kit/prose/history";
+import { joinBackward } from "@milkdown/kit/prose/commands";
 import { DecorationSet } from "@milkdown/kit/prose/view";
 import { remarkHighlight } from "./markdown-highlight.js";
 import {
@@ -354,6 +355,58 @@ describe("mark source reveal", () => {
     expect(text(state)).toBe("hi");
     expect(isEditingMarkSource(state)).toBe(false);
     expect(state.doc.rangeHasMark(1, 3, schema.marks.inlineCode)).toBe(true);
+  });
+
+  it("restores bold when deleting an invalid leading space after leaving the span (#147)", () => {
+    const body = "cuBLAS是跑在GPU上的";
+    let state = moveTo(create(`**${body}**\n\nnext`), 2);
+    state = state.apply(state.tr.insertText(" ", 3));
+    state = moveTo(state, state.doc.content.size - 1);
+    expect(state.doc.firstChild!.textContent).toBe(`** ${body}**`);
+    state = moveTo(state, 4);
+    state = state.apply(state.tr.delete(3, 4));
+    expect(decorationClasses(state)).toContainEqual({ text: body, cls: "chestnut-expanded-strong" });
+    state = moveTo(state, state.doc.content.size - 1);
+    expect(state.doc.firstChild!.textContent).toBe(body);
+    expect(state.doc.rangeHasMark(1, 1 + body.length, schema.marks.strong)).toBe(true);
+  });
+
+  it.each([0, 1, 2])("restores bold after splitting and joining %i characters from the end (#147)", (offset) => {
+    const body = "Embedding：整数 ID → 浮点向量";
+    const markdown = `**${body}**`;
+    let state = moveTo(create(`${markdown}\n\nnext`), 2);
+    const split = 1 + markdown.length - offset;
+    state = moveTo(state, split);
+    state = state.apply(state.tr.split(split));
+    expect(joinBackward(state, (tr) => { state = state.apply(tr); })).toBe(true);
+    state = moveTo(state, state.doc.content.size - 1);
+    expect(state.doc.firstChild!.textContent).toBe(body);
+    expect(state.doc.rangeHasMark(1, 1 + body.length, schema.marks.strong)).toBe(true);
+    expect(serializeDoc(state.doc)).toBe(`${markdown}\n\nnext\n`);
+  });
+
+  it("recovers literal bold after Backspace at the start of the following paragraph (#147)", () => {
+    const markdown = "**Embedding：整数 ID → 浮点向量**";
+    let state = create("");
+    state = state.apply(state.tr.insertText(markdown));
+    state = state.apply(state.tr.split(state.selection.from));
+    expect(joinBackward(state, (tr) => { state = state.apply(tr); })).toBe(true);
+    expect(isEditingMarkSource(state)).toBe(true);
+    state = state.apply(collapseMarkSourceTransaction(state)!);
+    expect(state.doc.firstChild!.firstChild!.marks[0]?.type.name).toBe("strong");
+    expect(serializeDoc(state.doc)).toBe(`${markdown}\n`);
+  });
+
+  it("keeps literal stars in code and incomplete bold untouched on deletion", () => {
+    for (const markdown of ["`** bold**`", "**  bold**"]) {
+      let state = create(markdown, 4);
+      state = state.apply(state.tr.delete(3, 4));
+      expect(decorationClasses(state).some(({ cls }) => cls.includes("expanded-strong"))).toBe(false);
+      const collapse = collapseMarkSourceTransaction(state);
+      if (collapse) state = state.apply(collapse);
+      expect(state.doc.rangeHasMark(1, state.doc.content.size - 1, schema.marks.strong)).toBe(false);
+      expect(serializeDoc(state.doc)).toBe(markdown.replace(" ", "") + "\n");
+    }
   });
 
   it("does not reveal plain text", () => {

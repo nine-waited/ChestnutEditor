@@ -239,7 +239,16 @@ export function collapseExpandedSource(tr: Transaction, codec: InlineSourceCodec
   const size = tr.doc.content.size;
   const from = Math.max(0, Math.min(expanded.from, size));
   const to = Math.max(from, Math.min(expanded.to, size));
-  for (const seg of textblockSegments(tr.doc, from, to).reverse()) {
+  const segments = textblockSegments(tr.doc, from, to);
+  // Splitting the closing ** leaves **text* on the first line. Parsing that
+  // half as emphasis would consume stars needed when the lines rejoin.
+  const [left, right] = segments;
+  if (segments.length === 2 && left && right) {
+    const before = tr.doc.textBetween(left.from, left.to);
+    const after = tr.doc.textBetween(right.from, right.to);
+    if (/^\*\*[^*]+\*$/.test(before) && after.startsWith("*")) return;
+  }
+  for (const seg of segments.reverse()) {
     const content = tr.doc.slice(seg.from, seg.to).content;
     let parsed: Fragment | null;
     try {
@@ -409,6 +418,27 @@ export function collapseMarkSourceTransaction(state: EditorState): Transaction |
   return tr.setMeta(MARK_SOURCE_META, { expanded: null }).setMeta("addToHistory", false);
 }
 
+/** A deletion or paragraph join can make literal delimiters valid again without typing a star. */
+function restoredStrongSource(state: EditorState, codec: InlineSourceCodec): ExpandedSource | null {
+  const { $from, empty } = state.selection;
+  if (!empty || $from.parent.type.name !== "paragraph") return null;
+  const child = $from.parent.childBefore($from.parentOffset);
+  if (!child.node?.isText || child.node.marks.length) return null;
+  const start = $from.start() + child.offset;
+  for (const match of child.node.text!.matchAll(/(?<![\\*])\*\*[^*\n]+\*\*(?!\*)/g)) {
+    const from = start + match.index;
+    const to = from + match[0].length;
+    if ($from.pos <= from || $from.pos > to) continue;
+    try {
+      const parsed = codec.parse(match[0]);
+      if (parsed?.firstChild?.marks.some((mark) => mark.type.name === "strong")) return { from, to };
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
 function isHistoryShortcut(event: KeyboardEvent): boolean {
   if (!(event.ctrlKey || event.metaKey) || event.altKey) return false;
   const key = event.key.toLowerCase();
@@ -518,12 +548,16 @@ export function createMarkSourcePlugin(codec: InlineSourceCodec): Plugin {
       if (
         editable &&
         (selection.empty || mathSelected) &&
-        !pluginKey.getState(newState)?.held &&
         !transactions.some((item) => isHistoryTransaction(item))
       ) {
-        const caret = selection.from;
-        const span = findFormattedSpan(tr.doc, caret);
-        if (span) next = expandFormattedSpan(tr, codec, span, caret, mathSelected ? "pointer" : lastInput);
+        if (!expanded && newState.doc.content.size < oldState.doc.content.size) {
+          next = restoredStrongSource(newState, codec);
+        }
+        if (!next && !pluginKey.getState(newState)?.held) {
+          const caret = selection.from;
+          const span = findFormattedSpan(tr.doc, caret);
+          if (span) next = expandFormattedSpan(tr, codec, span, caret, mathSelected ? "pointer" : lastInput);
+        }
       }
       if (!changed && !next) return null;
       return tr.setMeta(MARK_SOURCE_META, { expanded: next }).setMeta("addToHistory", false);
