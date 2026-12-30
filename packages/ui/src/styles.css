@@ -145,6 +145,135 @@ textarea:focus-visible {
   background: var(--chestnut-canvas);
 }
 
+.chestnut-toolbar-slide {
+  flex: none;
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 420ms var(--chestnut-ease), margin-top 420ms var(--chestnut-ease);
+}
+
+.chestnut-toolbar-track {
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.chestnut-toolbar-slide.is-collapsed {
+  grid-template-rows: 0fr;
+  margin-top: calc(-1 * var(--chestnut-shell-gap));
+  visibility: hidden;
+  transition: grid-template-rows 420ms var(--chestnut-ease), margin-top 420ms var(--chestnut-ease), visibility 0s 420ms;
+}
+
+/* Drop hanging from a panel edge; shape and --near are driven by EdgeDrop. */
+.chestnut-edge-drop {
+  --near: 0%;
+  position: absolute;
+  z-index: 4;
+  padding: 0;
+  border: 0;
+  background: none;
+  pointer-events: none;
+}
+
+.chestnut-edge-drop--top {
+  position: fixed;
+  z-index: 11;
+  top: 0;
+  left: 50%;
+  translate: -50% 0;
+  width: 80px;
+  height: 30px;
+}
+
+.chestnut-edge-drop:is(.chestnut-edge-drop--left, .chestnut-edge-drop--right) {
+  top: 50%;
+  translate: 0 -50%;
+  width: 30px;
+  height: 80px;
+}
+
+.chestnut-edge-drop--left {
+  left: 100%;
+  transition: left 420ms var(--chestnut-ease);
+}
+
+/* Collapsed: hang from the window edge so the resting line sits in the shell gap. */
+.chestnut-sidebar-boundary.is-collapsed .chestnut-edge-drop--left {
+  left: calc(-1 * var(--chestnut-shell-gap));
+}
+
+.chestnut-edge-drop--right {
+  right: 100%;
+}
+
+.chestnut-edge-drop:is(.is-active, :focus-visible) {
+  pointer-events: auto;
+}
+
+.chestnut-edge-drop:focus-visible {
+  border-radius: 16px;
+  outline-offset: 0;
+}
+
+.chestnut-edge-drop svg {
+  position: absolute;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.chestnut-edge-drop--top svg {
+  top: 0;
+  left: 50%;
+}
+
+.chestnut-edge-drop--left svg {
+  top: 50%;
+  left: 0;
+}
+
+.chestnut-edge-drop--right svg {
+  top: 50%;
+  left: 100%;
+}
+
+.chestnut-edge-drop-fill {
+  fill: color-mix(in srgb, var(--chestnut-accent) 10%, var(--chestnut-card));
+  stroke: color-mix(in srgb, var(--chestnut-accent) 28%, transparent);
+  transition: fill 160ms ease;
+}
+
+.chestnut-edge-drop.is-active .chestnut-edge-drop-fill {
+  fill: color-mix(in srgb, var(--chestnut-accent) 18%, var(--chestnut-card));
+}
+
+.chestnut-edge-drop-line {
+  fill: none;
+  stroke: color-mix(in srgb, var(--chestnut-accent) var(--near), var(--chestnut-text-muted));
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* No hover on touch-only devices: keep the resting line tappable. */
+@media (hover: none) {
+  .chestnut-edge-drop {
+    pointer-events: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chestnut-toolbar-slide,
+  .chestnut-toolbar-slide.is-collapsed,
+  .chestnut-main,
+  .chestnut-sidebar-shell .chestnut-sidebar-panel,
+  .chestnut-outline-shell .chestnut-outline-panel,
+  .chestnut-edge-drop--left {
+    transition: none !important;
+  }
+}
+
 .chestnut-toolbar {
   position: relative;
   z-index: 10;
@@ -448,6 +577,7 @@ textarea:focus-visible {
   min-width: 0;
   width: 100%;
   overflow: visible;
+  transition: gap 420ms var(--chestnut-ease);
 }
 
 .chestnut-app--sidebar-collapsed .chestnut-main {
@@ -459,7 +589,7 @@ textarea:focus-visible {
   flex-shrink: 0;
   min-height: 0;
   height: 100%;
-  /* Above the editor so the collapse tab / resizer (which overflow into the
+  /* Above the editor so the collapse drop / resizer (which overflow into the
      editor column) stay clickable — Excalidraw is full-bleed and would otherwise
      steal hits on that strip. */
   position: relative;
@@ -472,6 +602,7 @@ textarea:focus-visible {
   overflow: hidden;
   border-right: none;
   box-shadow: none;
+  transition: width 420ms var(--chestnut-ease);
 }
 
 .chestnut-sidebar-boundary {
@@ -491,67 +622,6 @@ textarea:focus-visible {
   border-right: none;
 }
 
-.chestnut-sidebar-collapse-tab-slot {
-  position: absolute;
-  top: 50%;
-  left: 100%;
-  transform: translateY(-50%);
-  width: 10px;
-  height: 120px;
-  z-index: 4;
-  pointer-events: auto;
-}
-
-.chestnut-sidebar-collapse-tab {
-  position: relative;
-  top: auto;
-  left: auto;
-  transform: none;
-  width: 100%;
-  height: 100%;
-  padding: 0;
-  border: none;
-  border-radius: 0;
-  background: transparent;
-  color: var(--chestnut-text-muted);
-  cursor: pointer;
-  box-shadow: none;
-  opacity: 0;
-  transition: opacity 0.15s ease;
-}
-
-.chestnut-sidebar-collapse-tab.is-visible,
-.chestnut-sidebar-collapse-tab-slot.is-collapsed .chestnut-sidebar-collapse-tab {
-  opacity: 1;
-}
-
-.chestnut-sidebar-collapse-tab-svg {
-  display: block;
-  filter: drop-shadow(1px 0 2px rgb(0 0 0 / 5%));
-}
-
-.chestnut-sidebar-collapse-tab-shape {
-  fill: color-mix(in srgb, var(--chestnut-bg) 72%, transparent);
-  stroke: color-mix(in srgb, var(--chestnut-border) 85%, transparent);
-  stroke-width: 1;
-  stroke-linejoin: miter;
-  transition: fill 0.15s ease, stroke 0.15s ease;
-}
-
-.chestnut-sidebar-collapse-tab-chevron {
-  pointer-events: none;
-}
-
-.chestnut-sidebar-collapse-tab:hover {
-  color: var(--chestnut-text);
-}
-
-.chestnut-sidebar-collapse-tab:hover .chestnut-sidebar-collapse-tab-shape,
-.chestnut-sidebar-collapse-tab:focus-visible .chestnut-sidebar-collapse-tab-shape {
-  fill: color-mix(in srgb, var(--chestnut-surface) 82%, transparent);
-  stroke: color-mix(in srgb, var(--chestnut-text-muted) 28%, var(--chestnut-border));
-}
-
 .chestnut-sidebar-panel {
   display: flex;
   flex-direction: column;
@@ -562,11 +632,15 @@ textarea:focus-visible {
   background: var(--chestnut-card);
   border-radius: var(--chestnut-card-radius);
   box-shadow: var(--chestnut-card-shadow);
+  /* Keep clipping until the panel is fully open, then let tooltips and menus overflow again. */
+  transition: width 420ms var(--chestnut-ease), overflow 0s 420ms allow-discrete;
 }
 
+/* Fixed width and end-aligned: the content slides out with the panel instead of being squeezed. */
 .chestnut-sidebar {
   flex: 1;
-  width: 100%;
+  align-self: flex-end;
+  width: var(--chestnut-sidebar-width);
   border-radius: inherit;
   background: var(--chestnut-card);
   display: flex;
@@ -1217,7 +1291,7 @@ body.chestnut-tab-dragging * {
 }
 
 .chestnut-note-toc {
-  width: 100%;
+  width: var(--chestnut-outline-width, 220px);
   height: 100%;
   box-sizing: border-box;
   border-left: none;
@@ -1235,6 +1309,7 @@ body.chestnut-tab-dragging * {
 }
 
 .chestnut-outline-shell.is-collapsed .chestnut-outline-panel {
+  width: 0;
   overflow: hidden;
   border-left: none;
 }
@@ -1249,6 +1324,7 @@ body.chestnut-tab-dragging * {
   border-left: 1px solid var(--chestnut-separator);
   background: var(--chestnut-card);
   overflow: hidden;
+  transition: width 420ms var(--chestnut-ease);
 }
 
 .chestnut-outline-boundary {
@@ -1267,62 +1343,9 @@ body.chestnut-tab-dragging * {
   background: transparent;
 }
 
-.chestnut-outline-collapse-tab-slot {
-  position: absolute;
-  top: 50%;
-  right: 100%;
-  transform: translateY(-50%);
-  width: 10px;
-  height: 120px;
-  z-index: 4;
-  pointer-events: auto;
-}
-
-.chestnut-outline-collapse-tab {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  padding: 0;
-  border: none;
-  border-radius: 0;
-  background: transparent;
-  color: var(--chestnut-text-muted);
-  cursor: pointer;
-  box-shadow: none;
-  opacity: 0;
-  transition: opacity 0.15s ease;
-}
-
-.chestnut-outline-collapse-tab.is-visible,
-.chestnut-outline-collapse-tab-slot.is-collapsed .chestnut-outline-collapse-tab {
-  opacity: 1;
-}
-
-.chestnut-outline-collapse-tab-svg {
-  display: block;
-  filter: drop-shadow(-1px 0 2px rgb(0 0 0 / 5%));
-}
-
-.chestnut-outline-collapse-tab-shape {
-  fill: color-mix(in srgb, var(--chestnut-bg-secondary) 72%, transparent);
-  stroke: color-mix(in srgb, var(--chestnut-border) 85%, transparent);
-  stroke-width: 1;
-  stroke-linejoin: miter;
-  transition: fill 0.15s ease, stroke 0.15s ease;
-}
-
-.chestnut-outline-collapse-tab-chevron {
-  pointer-events: none;
-}
-
-.chestnut-outline-collapse-tab:hover {
-  color: var(--chestnut-text);
-}
-
-.chestnut-outline-collapse-tab:hover .chestnut-outline-collapse-tab-shape,
-.chestnut-outline-collapse-tab:focus-visible .chestnut-outline-collapse-tab-shape {
-  fill: color-mix(in srgb, var(--chestnut-surface) 82%, transparent);
-  stroke: color-mix(in srgb, var(--chestnut-text-muted) 28%, var(--chestnut-border));
+body.chestnut-sidebar-resizing .chestnut-sidebar-panel,
+body.chestnut-outline-resizing .chestnut-outline-panel {
+  transition: none;
 }
 
 .chestnut-outline-resizer {

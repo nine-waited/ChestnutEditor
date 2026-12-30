@@ -28,6 +28,7 @@ import { CommandPalette } from "./components/CommandPalette.js";
 import { SearchPanel } from "./components/SearchPanel.js";
 import { GlobalKeyboardShortcuts } from "./components/GlobalKeyboardShortcuts.js";
 import { ToolbarVaultPath } from "./components/ToolbarVaultPath.js";
+import { CollapsibleToolbar } from "./components/CollapsibleToolbar.js";
 import { openStartupDebugPanel, logStartup } from "./startup-debug.js";
 import { CHESTNUT_APP_VERSION } from "./app-version.js";
 import { ToolbarIconButton } from "./components/ToolbarIconButton.js";
@@ -481,7 +482,7 @@ export function App() {
         } as CSSProperties
       }
     >
-      <div className={`chestnut-toolbar${vaultMounted ? " chestnut-toolbar--vault-mounted" : ""}`}>
+      <CollapsibleToolbar vaultMounted={vaultMounted}>
         <div className="chestnut-toolbar-side">
           <div className="chestnut-toolbar-leading">
             <div className="chestnut-toolbar-brand-group">
@@ -530,7 +531,7 @@ export function App() {
             <DebugIcon />
           </ToolbarIconButton>
         </div>
-      </div>
+      </CollapsibleToolbar>
 
       <div className="chestnut-main">
         {vaultMounted && (

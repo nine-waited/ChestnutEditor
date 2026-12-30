@@ -677,7 +677,7 @@ export const NotePane = memo(function NotePane({
         className={`chestnut-outline-shell${outlineCollapsed ? " is-collapsed" : ""}`}
         style={
           {
-            "--chestnut-outline-width": outlineCollapsed ? "0px" : `${outlineWidth}px`,
+            "--chestnut-outline-width": `${outlineWidth}px`,
           } as CSSProperties
         }
       >

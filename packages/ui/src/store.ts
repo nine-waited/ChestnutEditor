@@ -107,6 +107,7 @@ export interface AppState {
   editorSelectionStats: EditorSelectionStatsByPane;
   sidebarWidth: number;
   sidebarCollapsed: boolean;
+  toolbarMode: "open" | "manual" | "auto";
   outlineLayouts: OutlineLayouts;
   showNotePicFolders: boolean;
   pinnedFilePaths: string[];
@@ -146,7 +147,8 @@ export interface AppActions {
     stats: EditorSelectionStats | null,
   ) => void;
   setSidebarWidth: (width: number) => void;
-  setSidebarCollapsed: (collapsed: boolean) => void;
+  toggleFocusLayout: () => void;
+  toggleToolbar: () => void;
   toggleSidebarCollapsed: () => void;
   setOutlineWidth: (paneId: PaneId, width: number) => void;
   setOutlineCollapsed: (paneId: PaneId, collapsed: boolean) => void;
@@ -412,6 +414,7 @@ export const useAppStore = create<AppState & AppActions>((set, get) => ({
   editorSelectionStats: { left: null, right: null },
   sidebarWidth: clampSidebarWidth(saved.sidebarWidth ?? SIDEBAR_WIDTH_DEFAULT),
   sidebarCollapsed: saved.sidebarCollapsed ?? false,
+  toolbarMode: "open",
   outlineLayouts: normalizeOutlineLayouts(saved.outlineLayouts, {
     width: saved.outlineWidth,
     collapsed: saved.outlineCollapsed,
@@ -686,13 +689,21 @@ export const useAppStore = create<AppState & AppActions>((set, get) => ({
     set({ sidebarWidth: clampSidebarWidth(width) });
     saveSettings(get());
   },
-  setSidebarCollapsed: (collapsed) => {
-    if (get().sidebarCollapsed === collapsed) return;
-    set({ sidebarCollapsed: collapsed });
+  toggleFocusLayout: () => {
+    const { sidebarCollapsed, toolbarMode } = get();
+    set({
+      sidebarCollapsed: !sidebarCollapsed,
+      toolbarMode: toolbarMode === "manual" ? "manual" : sidebarCollapsed ? "open" : "auto",
+    });
     saveSettings(get());
   },
+  toggleToolbar: () => set((s) => ({ toolbarMode: s.toolbarMode === "open" ? "manual" : "open" })),
   toggleSidebarCollapsed: () => {
-    set({ sidebarCollapsed: !get().sidebarCollapsed });
+    const { sidebarCollapsed, toolbarMode } = get();
+    set({
+      sidebarCollapsed: !sidebarCollapsed,
+      toolbarMode: toolbarMode === "auto" ? "open" : toolbarMode,
+    });
     saveSettings(get());
   },
   setOutlineWidth: (paneId, width) => {

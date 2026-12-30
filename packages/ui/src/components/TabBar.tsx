@@ -135,8 +135,7 @@ export function TabBar({ paneId = "left" }: { paneId?: PaneId }) {
   const tabsRef = useRef<HTMLDivElement>(null);
   const sessionRef = useRef<TabDragSession | null>(null);
   const suppressClickRef = useRef(false);
-  const sidebarCollapsed = useAppStore((s) => s.sidebarCollapsed);
-  const setSidebarCollapsed = useAppStore((s) => s.setSidebarCollapsed);
+  const toggleFocusLayout = useAppStore((s) => s.toggleFocusLayout);
   const syncOutlineDefaultsForSplit = useAppStore((s) => s.syncOutlineDefaultsForSplit);
   const markdownSaveMode = useAppStore((s) => s.markdownSaveMode);
   const unsavedKey = useSyncExternalStore(subscribeNoteUnsaved, getNoteUnsavedSnapshot);
@@ -448,8 +447,7 @@ export function TabBar({ paneId = "left" }: { paneId?: PaneId }) {
             onDoubleClick={() => {
               if (!isFileContentTab(item.leaf.type)) return;
               workspaceStore.setActive(item.leaf.id);
-              const nextCollapsed = !sidebarCollapsed;
-              setSidebarCollapsed(nextCollapsed);
+              toggleFocusLayout();
               focusMainContent(paneId);
             }}
             onContextMenu={(e) =>
