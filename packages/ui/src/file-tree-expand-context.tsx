@@ -138,13 +138,16 @@ export async function revealFileInTreeWhenReady(path: string): Promise<void> {
   const normalized = normalizeVaultPath(path);
   if (!normalized) return;
 
-  expandAncestorFolders(normalized);
-  focusRevealedPath(normalized);
   revealFileInTree(normalized);
 
   for (let attempt = 0; attempt < 12; attempt++) {
-    expandAncestorFolders(normalized);
-    revealFileInTree(normalized);
+    // A manual collapse while the row is mounting cancels the pending reveal.
+    if (attempt > 0) {
+      for (let i = normalized.indexOf("/"); i >= 0; i = normalized.indexOf("/", i + 1)) {
+        if (!fileTreeExpanded.isExpanded(normalized.slice(0, i))) return;
+      }
+      revealFileInTree(normalized);
+    }
 
     await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
     if (attempt > 0) {

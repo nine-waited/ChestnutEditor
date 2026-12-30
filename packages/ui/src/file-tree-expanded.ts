@@ -1,3 +1,4 @@
+import { fileTreeSelection } from "./file-tree-selection.js";
 import { remapVaultPathUnderPrefix } from "./vault-path-remap.js";
 
 type Listener = () => void;
@@ -62,6 +63,7 @@ class FileTreeExpandedStore {
     if (expanded) this.expandedPaths.add(dir);
     else this.expandedPaths.delete(dir);
     if (had !== expanded) {
+      if (!expanded) fileTreeSelection.deselectDescendants(dir);
       this.persist();
       this.notify();
     }
@@ -70,6 +72,7 @@ class FileTreeExpandedStore {
   collapseAll(): void {
     if (this.expandedPaths.size === 0) return;
     this.expandedPaths.clear();
+    fileTreeSelection.deselectDescendants();
     this.persist();
     this.notify();
   }

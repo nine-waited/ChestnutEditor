@@ -253,9 +253,18 @@ class FileTreeSelectionStore {
 
   /** Drop hidden `_pic` folders from selection when the user hides them. */
   deselectNotePicFolders(): void {
+    this.deselectHidden((path, kind) => kind === "directory" && isNotePicFolder(path));
+  }
+
+  /** Collapsing all folders leaves only root rows visible. */
+  deselectDescendants(dir?: string): void {
+    this.deselectHidden((path) => dir ? path.startsWith(`${dir}/`) : path.includes("/"));
+  }
+
+  private deselectHidden(hidden: (path: string, kind: FileTreeSelectionKind) => boolean): void {
     let changed = false;
-    for (const [path, kind] of [...this.selected]) {
-      if (kind === "directory" && isNotePicFolder(path)) {
+    for (const [path, kind] of this.selected) {
+      if (hidden(path, kind)) {
         this.selected.delete(path);
         changed = true;
       }

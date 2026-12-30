@@ -1,8 +1,42 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { fileTreeExpanded } from "./file-tree-expanded.js";
 import {
   fileTreeSelection,
   resolveNewItemParentDir,
 } from "./file-tree-selection.js";
+
+describe("folder collapse", () => {
+  beforeEach(() => {
+    fileTreeExpanded.hydrate(["notes", "notes/sub", "notes2"]);
+    fileTreeSelection.clear();
+  });
+
+  afterEach(() => {
+    fileTreeExpanded.hydrate([]);
+    fileTreeSelection.clear();
+  });
+
+  it("clears hidden focus and does not restore it on expand", () => {
+    fileTreeSelection.selectExclusive("notes/sub/a.md", "file");
+    fileTreeExpanded.setExpanded("notes", false);
+    expect(resolveNewItemParentDir()).toBe("");
+    expect(fileTreeSelection.getAnchorPath()).toBeNull();
+    fileTreeExpanded.setExpanded("notes", true);
+    expect(fileTreeSelection.hasSelection()).toBe(false);
+  });
+
+  it("keeps visible selections and drops hidden rows on collapse and collapse all", () => {
+    fileTreeSelection.selectExclusive("notes", "directory");
+    fileTreeSelection.togglePath("notes2/a.md", "file");
+    fileTreeSelection.togglePath("notes/sub", "directory");
+    fileTreeSelection.togglePath("notes/a.md", "file");
+    fileTreeExpanded.setExpanded("notes", false);
+    expect(fileTreeSelection.getSelectedEntries().map((entry) => entry.path)).toEqual(["notes", "notes2/a.md"]);
+    expect(fileTreeSelection.getAnchorPath()).toBe("notes");
+    fileTreeExpanded.collapseAll();
+    expect(fileTreeSelection.getSelectedEntries()).toEqual([{ path: "notes", kind: "directory" }]);
+  });
+});
 
 describe("fileTreeSelection.selectExclusiveOrClear", () => {
   beforeEach(() => {
