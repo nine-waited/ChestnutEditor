@@ -73,6 +73,7 @@ import { applyFileTreeChildOrder, parentDirOfFileTreePath } from "../file-tree-o
 import { useT } from "../i18n/index.js";
 import { isTauri } from "@chestnut/storage-adapters";
 import { vaultService, workspaceStore, useAppStore } from "../store.js";
+import { revealOpenFileTab } from "../tab-strip-scroll.js";
 import {
   clearTabDragFeedback,
   getTabInsertIndicator,
@@ -564,7 +565,10 @@ function FileTreeFileItem({ entry, depth }: { entry: VaultEntry; depth: number }
       workspaceStore.openPdf(entry.path);
     } else if (entry.path.endsWith(".md")) {
       workspaceStore.openFile(entry.path);
+    } else {
+      return;
     }
+    revealOpenFileTab(entry.path, workspaceStore.getState());
   };
 
   const draggable = !isRenaming;
@@ -598,6 +602,7 @@ function FileTreeFileItem({ entry, depth }: { entry: VaultEntry; depth: number }
       const cleared = ctx?.selectExclusiveOrClear(entry.path, "file") === true;
       ctx?.focusTree();
       if (cleared) {
+        revealOpenFileTab(entry.path, workspaceStore.getState());
         cancelPendingClick();
         return;
       }

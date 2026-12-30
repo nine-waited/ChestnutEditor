@@ -59,7 +59,7 @@ import {
   visualTabsForInsert,
   type TabStripLayoutItem,
 } from "../tab-reorder-motion.js";
-import { nextScrollLeftToReveal } from "../tab-strip-scroll.js";
+import { revealTabInStrip } from "../tab-strip-scroll.js";
 import { ContextMenuFrame } from "./ContextMenuFrame.js";
 
 type TabDragSession = {
@@ -193,19 +193,7 @@ export function TabBar({ paneId = "left" }: { paneId?: PaneId }) {
   useLayoutEffect(() => {
     const strip = tabsRef.current;
     if (!strip) return;
-    const tab = strip.querySelector<HTMLElement>(
-      `[data-leaf-id="${CSS.escape(pane.activeId)}"]`,
-    );
-    if (!tab) return;
-    const stripRect = strip.getBoundingClientRect();
-    const tabRect = tab.getBoundingClientRect();
-    const next = nextScrollLeftToReveal(
-      strip.scrollLeft,
-      stripRect.width,
-      tabRect.left - stripRect.left,
-      tabRect.width,
-    );
-    if (next !== strip.scrollLeft) strip.scrollLeft = next;
+    revealTabInStrip(strip, pane.activeId);
   }, [pane.activeId]);
 
   useEffect(() => {

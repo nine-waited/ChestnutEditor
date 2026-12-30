@@ -12,6 +12,7 @@ import { ExcalidrawGrayIcon, MarkdownGrayIcon } from "../icons/sidebar-icons.js"
 import { useT } from "../i18n/index.js";
 import { openVaultEntry } from "../vault-entry-open.js";
 import { useAppStore, workspaceStore } from "../store.js";
+import { revealOpenFileTab } from "../tab-strip-scroll.js";
 import {
   attachFileTreeDragGhost,
   detachFileTreeDragGhost,
@@ -352,6 +353,7 @@ export function FileTreePinnedBar() {
     selectExclusive(path);
     fileTreeSelection.selectExclusive(path, "file");
     openVaultEntry(path);
+    revealOpenFileTab(path, workspaceStore.getState());
     revealFileInTree(path);
     void revealFileInTreeWhenReady(path);
   };
