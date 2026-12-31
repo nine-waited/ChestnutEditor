@@ -21,6 +21,7 @@ import { SidebarBoundaryControl } from "./components/SidebarBoundaryControl.js";
 import { NotePane } from "./components/NotePane.js";
 import { ImageView } from "./components/ImageView.js";
 import { PdfView } from "./components/PdfView.js";
+import { OfficeTabs } from "./components/OfficeView.js";
 import { GraphView } from "./components/GraphView.js";
 import { SettingsPanel } from "./components/SettingsPanel.js";
 import { PublishPanel } from "./components/PublishPanel.js";
@@ -256,6 +257,7 @@ function EditorContent({ paneId }: { paneId: PaneId }) {
         </div>
       )}
       {nonMarkdown}
+      <OfficeTabs paneId={paneId} />
     </>
   );
 }

@@ -7,6 +7,7 @@ export type LeafType =
   | "excalidraw"
   | "image"
   | "pdf"
+  | "office"
   | "graph"
   | "settings"
   | "publish";
@@ -288,7 +289,7 @@ export class WorkspaceStore {
   }
 
   private openPathLeaf(
-    type: "markdown" | "excalidraw" | "image" | "pdf",
+    type: "markdown" | "excalidraw" | "image" | "pdf" | "office",
     path: string,
     opts?: { newTab?: boolean; mode?: LeafMode; pane?: PaneId },
   ): string {
@@ -374,6 +375,10 @@ export class WorkspaceStore {
 
   openPdf(path: string, opts?: { newTab?: boolean; pane?: PaneId }): string {
     return this.openPathLeaf("pdf", path, opts);
+  }
+
+  openOffice(path: string, opts?: { newTab?: boolean; pane?: PaneId }): string {
+    return this.openPathLeaf("office", path, opts);
   }
 
   private openSingleton(type: "graph" | "settings" | "publish"): string {

@@ -1,5 +1,5 @@
 import type { VaultAdapter, VaultEntry } from "../types.js";
-import { normalizePath } from "../types.js";
+import { assertOfficeUsesBinaryIo, normalizePath } from "../types.js";
 
 /**
  * In-memory VaultAdapter for data-safety / VaultService contract tests.
@@ -16,6 +16,7 @@ export class InMemoryVaultAdapter implements VaultAdapter {
 
   async read(path: string): Promise<string> {
     const normalized = normalizePath(path);
+    assertOfficeUsesBinaryIo(normalized);
     const content = this.files.get(normalized);
     if (content === undefined) throw new Error(`ENOENT: ${normalized}`);
     return content;
@@ -30,6 +31,7 @@ export class InMemoryVaultAdapter implements VaultAdapter {
 
   async write(path: string, content: string): Promise<void> {
     const normalized = normalizePath(path);
+    assertOfficeUsesBinaryIo(normalized);
     this.ensureParentDirs(normalized);
     this.files.set(normalized, content);
     this.binaries.delete(normalized);

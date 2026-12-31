@@ -5,12 +5,13 @@ export interface ImportDirEntry {
   kind: "file" | "directory";
 }
 
-/** An external folder to import; only branches that contain `.md` / `.zip` are kept. */
+/** An external folder to import; only branches that contain `.md` / `.zip` / `.xlsx` are kept. */
 export interface ImportFolderNode {
   name: string;
   absPath: string;
   markdown: string[];
   zip: string[];
+  excel: string[];
   children: ImportFolderNode[];
 }
 
@@ -24,6 +25,12 @@ export function folderBaseName(path: string): string {
   const normalized = path.replace(/\\/g, "/").replace(/\/+$/, "");
   const slash = normalized.lastIndexOf("/");
   return slash >= 0 ? normalized.slice(slash + 1) : normalized;
+}
+
+/** Excel workbooks that can be imported; skips Office `~$` lock files. Case-insensitive. */
+export function isImportableExcel(path: string): boolean {
+  const name = folderBaseName(path);
+  return !name.startsWith("~$") && name.toLowerCase().endsWith(".xlsx");
 }
 
 export function shouldSkipImportDir(name: string): boolean {
@@ -45,6 +52,7 @@ export async function scanImportFolder(
     absPath,
     markdown: [],
     zip: [],
+    excel: [],
     children: [],
   };
 
@@ -58,10 +66,17 @@ export async function scanImportFolder(
       node.markdown.push(childPath);
     } else if (isZip(entry.name)) {
       node.zip.push(childPath);
+    } else if (isImportableExcel(entry.name)) {
+      node.excel.push(childPath);
     }
   }
 
-  if (node.markdown.length === 0 && node.zip.length === 0 && node.children.length === 0) {
+  if (
+    node.markdown.length === 0 &&
+    node.zip.length === 0 &&
+    node.excel.length === 0 &&
+    node.children.length === 0
+  ) {
     return null;
   }
   return node;
@@ -71,6 +86,7 @@ export function countImportFolderFiles(node: ImportFolderNode): number {
   return (
     node.markdown.length +
     node.zip.length +
+    node.excel.length +
     node.children.reduce((sum, child) => sum + countImportFolderFiles(child), 0)
   );
 }

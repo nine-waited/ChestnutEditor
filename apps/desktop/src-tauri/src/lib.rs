@@ -12,6 +12,8 @@ use tauri::Emitter;
 #[cfg(windows)]
 mod windows_http;
 mod file_drag;
+#[cfg(windows)]
+mod office;
 
 #[derive(Clone, Serialize, Deserialize)]
 struct PinImagePayload {
@@ -141,8 +143,9 @@ fn pick_markdown_files(app: tauri::AppHandle) -> Result<Vec<String>, String> {
     let files = app
         .dialog()
         .file()
-        .add_filter("Markdown / ZIP", &["md", "zip"])
+        .add_filter("Markdown / Excel / ZIP", &["md", "xlsx", "zip"])
         .add_filter("Markdown", &["md"])
+        .add_filter("Excel", &["xlsx"])
         .add_filter("ZIP", &["zip"])
         .blocking_pick_files()
         .ok_or_else(|| "cancelled".to_string())?;
@@ -150,7 +153,11 @@ fn pick_markdown_files(app: tauri::AppHandle) -> Result<Vec<String>, String> {
     let mut paths = Vec::new();
     for file in files {
         let path = file.into_path().map_err(|e| e.to_string())?;
-        if path_has_extension(&path, "md") || path_has_extension(&path, "zip") {
+        if path_has_extension(&path, "md")
+            || path_has_extension(&path, "zip")
+            || (path_has_extension(&path, "xlsx")
+                && !path.file_name().is_some_and(|n| n.to_string_lossy().starts_with("~$")))
+        {
             paths.push(path.to_string_lossy().replace('\\', "/"));
         }
     }
@@ -1093,12 +1100,46 @@ fn copy_paths_into_dir(sources: Vec<String>, dest_dir: String) -> Result<Vec<Str
             .file_name()
             .ok_or_else(|| format!("invalid path: {source}"))?;
         let target = unique_copy_dest(&dest, name);
-        copy_path_recursive(&src, &target)?;
+        if path_has_extension(&src, "xlsx") && src.is_file() {
+            // Reserve the name atomically: another import can win after unique_copy_dest.
+            let mut input = fs::File::open(&src).map_err(|e| e.to_string())?;
+            let mut output = fs::File::create_new(&target).map_err(|e| e.to_string())?;
+            if let Err(err) = std::io::copy(&mut input, &mut output) {
+                drop(output);
+                let _ = fs::remove_file(&target);
+                return Err(err.to_string());
+            }
+        } else {
+            copy_path_recursive(&src, &target)?;
+        }
         let mut s = target.to_string_lossy().to_string();
         s = strip_extended_path_prefix(s);
         created.push(s.replace('\\', "/"));
     }
     Ok(created)
+}
+
+#[test]
+fn excel_import_preserves_bytes_and_existing_workbook() {
+    let root = std::env::temp_dir().join(format!("chestnut-xlsx-{}", std::process::id()));
+    fs::create_dir(&root).unwrap();
+    let source = root.join("统计 表.XLSX");
+    let dest = root.join("vault");
+    fs::create_dir(&dest).unwrap();
+    let bytes = b"PK\x03\x04\x00\xff\xfe";
+    fs::write(&source, bytes).unwrap();
+    let existing = dest.join("统计 表.XLSX");
+    fs::write(&existing, b"original").unwrap();
+    let created = copy_paths_into_dir(
+        vec![source.to_string_lossy().into_owned()],
+        dest.to_string_lossy().into_owned(),
+    )
+    .unwrap();
+    assert_eq!(Path::new(&created[0]), dest.join("统计 表-2.XLSX"));
+    assert_eq!(fs::read(&created[0]).unwrap(), bytes);
+    assert_eq!(fs::read(existing).unwrap(), b"original");
+    assert_eq!(fs::read(source).unwrap(), bytes);
+    fs::remove_dir_all(root).unwrap();
 }
 
 #[tauri::command]
@@ -2155,6 +2196,13 @@ pub fn run() {
             {
                 use tauri::Manager;
                 if let Some(window) = app.get_webview_window("main") {
+                    window.on_window_event(|event| {
+                        if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                            if !office::release() {
+                                api.prevent_close();
+                            }
+                        }
+                    });
                     let handle = app.handle().clone();
                     let _ = window.with_webview(move |webview| {
                         intercept_ctrl_tab_for_source_toggle(handle, webview);
@@ -2164,6 +2212,8 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            #[cfg(windows)]
+            office::office_preview,
             default_vault_path,
             pick_vault_folder,
             pick_markdown_files,

@@ -1,5 +1,5 @@
 import type { VaultAdapter, VaultEntry } from "@chestnut/core";
-import { joinPath, normalizePath, vaultTrashPath } from "@chestnut/core";
+import { assertOfficeUsesBinaryIo, joinPath, normalizePath, vaultTrashPath } from "@chestnut/core";
 
 export interface RemoteConfig {
   baseUrl: string;
@@ -33,6 +33,7 @@ export class RemoteRestAdapter implements VaultAdapter {
   }
 
   async read(path: string): Promise<string> {
+    assertOfficeUsesBinaryIo(path);
     const res = await fetch(apiUrl(this.config, path), { headers: this.headers() });
     if (!res.ok) throw new Error(`Remote read failed: ${res.status}`);
     const data = (await res.json()) as { content: string };
@@ -50,6 +51,7 @@ export class RemoteRestAdapter implements VaultAdapter {
   }
 
   async write(path: string, content: string): Promise<void> {
+    assertOfficeUsesBinaryIo(path);
     const res = await fetch(apiUrl(this.config, path), {
       method: "PUT",
       headers: this.headers(),

@@ -1,5 +1,6 @@
 import type { VaultAdapter } from "./types.js";
 import {
+  assertOfficeUsesBinaryIo,
   isAttachment,
   isExcalidraw,
   isMarkdown,
@@ -82,7 +83,9 @@ export class VaultService {
 
   async read(path: string): Promise<string> {
     if (!this.adapter) throw new Error("No vault mounted");
-    return this.adapter.read(normalizePath(path));
+    const normalized = normalizePath(path);
+    assertOfficeUsesBinaryIo(normalized);
+    return this.adapter.read(normalized);
   }
 
   /** Record content the UI has adopted so later autosave will not clobber external edits. */
@@ -98,6 +101,7 @@ export class VaultService {
   ): Promise<boolean> {
     if (!this.adapter) throw new Error("No vault mounted");
     const normalized = normalizePath(path);
+    assertOfficeUsesBinaryIo(normalized);
     if (this.isWriteSuppressed(normalized)) return false;
     if (immediate) {
       this.discardPendingWrite(normalized);

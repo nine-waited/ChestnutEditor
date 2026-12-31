@@ -15,7 +15,7 @@ import {
   type Ref,
 } from "react";
 import type { VaultEntry } from "@chestnut/core";
-import { fileBaseName, isExcalidraw, isExportTargetFolder, isImage, isInExportTargetFolder, isInNotePicFolder, isMarkdown, isNotePicFolder, isPdf, isZip, sanitizeFolderName, sanitizeNoteTitle, sortFileTreeEntries } from "@chestnut/core";
+import { fileBaseName, isExcalidraw, isExportTargetFolder, isImage, isInExportTargetFolder, isInNotePicFolder, isMarkdown, isNotePicFolder, isOffice, isPdf, isZip, sanitizeFolderName, sanitizeNoteTitle, sortFileTreeEntries } from "@chestnut/core";
 import {
   createAndOpenDrawing,
   createAndOpenNote,
@@ -36,7 +36,7 @@ import {
 import { importAndOpenPickedFolder, importAndOpenPickedMarkdownFiles } from "../markdown-bundle-import.js";
 import { selectOsDropHighlight, useFileDropOverlayStore } from "../file-drop-overlay-store.js";
 import { isPickCancelled } from "../vault-path-utils.js";
-import { ExcalidrawGrayIcon, FolderGrayIcon, FolderLockIcon, ImageGrayIcon, MarkdownGrayIcon, PdfGrayIcon, ZipGrayIcon } from "../icons/sidebar-icons.js";
+import { ExcalidrawGrayIcon, FolderGrayIcon, FolderLockIcon, ImageGrayIcon, MarkdownGrayIcon, OfficeGrayIcon, PdfGrayIcon, ZipGrayIcon } from "../icons/sidebar-icons.js";
 import { useFileTreeReveal, revealFileInTreeWhenReady, scrollFileTreeElementIntoView } from "../file-tree-expand-context.js";
 import { fileTreeSelection, collectVisibleFileTreeItems, type FileTreeSelectionEntry, type FileTreeSelectionKind } from "../file-tree-selection.js";
 import { fileTreeExpanded } from "../file-tree-expanded.js";
@@ -317,6 +317,13 @@ function FileTreeFileIcon({ path }: { path: string }) {
       </span>
     );
   }
+  if (isOffice(path)) {
+    return (
+      <span className="chestnut-file-tree-icon chestnut-file-tree-icon--office" aria-hidden="true">
+        <OfficeGrayIcon path={path} />
+      </span>
+    );
+  }
   if (isZip(path)) {
     return (
       <span className="chestnut-file-tree-icon chestnut-file-tree-icon--zip" aria-hidden="true">
@@ -563,6 +570,8 @@ function FileTreeFileItem({ entry, depth }: { entry: VaultEntry; depth: number }
       workspaceStore.openImage(entry.path);
     } else if (isPdf(entry.path)) {
       workspaceStore.openPdf(entry.path);
+    } else if (isOffice(entry.path)) {
+      workspaceStore.openOffice(entry.path);
     } else if (entry.path.endsWith(".md")) {
       workspaceStore.openFile(entry.path);
     } else {

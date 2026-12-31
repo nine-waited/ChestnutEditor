@@ -9,6 +9,7 @@ import {
 } from "@chestnut/storage-adapters";
 import { FILE_DROP_OVERLAY_IDLE, useFileDropOverlayStore } from "./file-drop-overlay-store.js";
 import { importDirForTreeRow, osDragClientPoint } from "./file-drop-target.js";
+import { isImportableExcel } from "./import-folder-plan.js";
 import { FILE_TREE_KIND_ATTR, FILE_TREE_PATH_ATTR } from "./file-tree-pointer-dnd.js";
 import { resolveNewItemParentDir } from "./file-tree-selection.js";
 import { getT } from "./i18n/index.js";
@@ -16,7 +17,7 @@ import { importAndOpenSources, importFailedStatusKey } from "./markdown-bundle-i
 import { useAppStore } from "./store.js";
 
 export type ExplorerFileDrop =
-  | { kind: "import"; markdown: string[]; zip: string[]; folders: string[] }
+  | { kind: "import"; markdown: string[]; zip: string[]; excel: string[]; folders: string[] }
   | { kind: "reject" }
   | { kind: "empty" };
 
@@ -32,14 +33,16 @@ export function classifyExplorerFileDrop(
   if (cleaned.length === 0) return { kind: "empty" };
   const markdown: string[] = [];
   const zip: string[] = [];
+  const excel: string[] = [];
   const folders: string[] = [];
   for (const path of cleaned) {
     if (directories.has(path)) folders.push(path);
     else if (isMarkdown(path)) markdown.push(path);
     else if (isZip(path)) zip.push(path);
+    else if (isImportableExcel(path)) excel.push(path);
     else return { kind: "reject" };
   }
-  return { kind: "import", markdown, zip, folders };
+  return { kind: "import", markdown, zip, excel, folders };
 }
 
 async function isExternalDirectory(path: string): Promise<boolean> {
@@ -54,7 +57,7 @@ async function isExternalDirectory(path: string): Promise<boolean> {
 async function resolveDroppedDirectories(paths: string[]): Promise<Set<string>> {
   const candidates = paths
     .map((path) => path.trim())
-    .filter((path) => path && !isMarkdown(path) && !isZip(path));
+    .filter((path) => path && !isMarkdown(path) && !isZip(path) && !isImportableExcel(path));
   const checks = await Promise.all(candidates.map(async (path) => [path, await isExternalDirectory(path)] as const));
   return new Set(checks.filter(([, isDir]) => isDir).map(([path]) => path));
 }
@@ -141,7 +144,12 @@ export async function handleExplorerMarkdownDrop(paths: string[], context?: Drop
     return;
   }
 
-  const sources = { markdown: classified.markdown, zip: classified.zip, folders: classified.folders };
+  const sources = {
+    markdown: classified.markdown,
+    zip: classified.zip,
+    excel: classified.excel,
+    folders: classified.folders,
+  };
   importInFlight = true;
   try {
     await importAndOpenSources(sources, context?.destDir);
@@ -228,13 +236,14 @@ function beginDragSession(paths: string[], position: OsDragPosition | null): voi
 
   const markdown = cleaned.filter((path) => isMarkdown(path)).length;
   const zip = cleaned.filter((path) => isZip(path)).length;
-  const unknown = cleaned.length - markdown - zip;
+  const excel = cleaned.filter((path) => isImportableExcel(path)).length;
+  const unknown = cleaned.length - markdown - zip - excel;
   const vaultMounted = useAppStore.getState().vaultMounted;
   useFileDropOverlayStore.setState({
     ...FILE_DROP_OVERLAY_IDLE,
     active: true,
     verdict: !vaultMounted ? "novault" : unknown > 0 ? "checking" : "accept",
-    counts: { markdown, zip, folders: 0 },
+    counts: { markdown, zip, excel, folders: 0 },
   });
   applyDragPosition(position);
   if (!vaultMounted || unknown === 0) return;
@@ -245,10 +254,12 @@ function beginDragSession(paths: string[], position: OsDragPosition | null): voi
     if (classified.kind === "import") {
       useFileDropOverlayStore.setState({
         verdict: "accept",
-        counts: { markdown, zip, folders: classified.folders.length },
+        counts: { markdown, zip, excel, folders: classified.folders.length },
       });
     } else {
-      const rejected = cleaned.find((path) => !dirs.has(path) && !isMarkdown(path) && !isZip(path));
+      const rejected = cleaned.find(
+        (path) => !dirs.has(path) && !isMarkdown(path) && !isZip(path) && !isImportableExcel(path),
+      );
       useFileDropOverlayStore.setState({ verdict: "reject", rejectName: rejected ? fileNameOf(rejected) : "" });
     }
   });

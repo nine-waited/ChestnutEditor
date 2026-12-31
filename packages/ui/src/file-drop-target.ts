@@ -25,4 +25,5 @@ export interface DropCounts {
   markdown: number;
   zip: number;
   folders: number;
+  excel?: number;
 }

@@ -11,7 +11,7 @@ import {
 import type { PaneId } from "@chestnut/core";
 import { useT } from "../i18n/index.js";
 import { useAppStore, workspaceStore } from "../store.js";
-import { ExcalidrawGrayIcon, ImageGrayIcon, MarkdownGrayIcon, PdfGrayIcon } from "../icons/sidebar-icons.js";
+import { ExcalidrawGrayIcon, ImageGrayIcon, MarkdownGrayIcon, OfficeGrayIcon, PdfGrayIcon } from "../icons/sidebar-icons.js";
 import { revealTabFile } from "../file-tree-expand-context.js";
 import { focusMainContent, isFileContentTab } from "../focus-main-content.js";
 import { createAndOpenNote } from "../note-actions.js";
@@ -227,6 +227,8 @@ export function TabBar({ paneId = "left" }: { paneId?: PaneId }) {
         return leaf.path?.split("/").pop() ?? t("tab.image");
       case "pdf":
         return leaf.path?.split("/").pop() ?? t("tab.pdf");
+      case "office":
+        return leaf.path?.split("/").pop() ?? "Office";
       case "graph":
         return t("tab.graph");
       case "settings":
@@ -476,6 +478,11 @@ export function TabBar({ paneId = "left" }: { paneId?: PaneId }) {
             {item.leaf.type === "pdf" && (
               <span className="chestnut-tab-icon chestnut-tab-icon--pdf" aria-hidden="true">
                 <PdfGrayIcon />
+              </span>
+            )}
+            {item.leaf.type === "office" && (
+              <span className="chestnut-tab-icon chestnut-tab-icon--office" aria-hidden="true">
+                <OfficeGrayIcon path={item.leaf.path} />
               </span>
             )}
             {label(item.leaf)}

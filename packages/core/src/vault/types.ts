@@ -58,6 +58,18 @@ export function isPdf(path: string): boolean {
   return path.toLowerCase().endsWith(".pdf");
 }
 
+/** Office Open XML documents opened via ONLYOFFICE (docx / xlsx / pptx). */
+export function isOffice(path: string): boolean {
+  return /\.(docx|xlsx|pptx)$/i.test(path);
+}
+
+/** Office files are binary packages; text read/write would corrupt them. */
+export function assertOfficeUsesBinaryIo(path: string): void {
+  if (isOffice(path)) {
+    throw new Error(`Office files must use binary I/O: ${path}`);
+  }
+}
+
 export function isZip(path: string): boolean {
   return path.toLowerCase().endsWith(".zip");
 }

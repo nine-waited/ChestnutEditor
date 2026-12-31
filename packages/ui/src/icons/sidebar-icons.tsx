@@ -61,6 +61,13 @@ export function PdfGrayIcon() {
   return <span className="chestnut-pdf-letter-icon">PDF</span>;
 }
 
+/** Office Open XML — letter mark by extension, same idea as PDF. */
+export function OfficeGrayIcon({ path }: { path?: string } = {}) {
+  const lower = (path ?? "").toLowerCase();
+  const label = lower.endsWith(".xlsx") ? "XLS" : lower.endsWith(".pptx") ? "PPT" : "DOC";
+  return <span className="chestnut-office-mark" data-kind={label}>{label}</span>;
+}
+
 /** Archive / ZIP — letter mark, same idea as MD. */
 export function ZipGrayIcon() {
   return <span className="chestnut-zip-letter-icon">ZIP</span>;

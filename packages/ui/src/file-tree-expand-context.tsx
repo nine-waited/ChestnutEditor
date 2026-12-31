@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
-import { isExcalidraw, isImage, isMarkdown, isPdf, type PaneId } from "@chestnut/core";
+import { isExcalidraw, isImage, isMarkdown, isOffice, isPdf, type PaneId } from "@chestnut/core";
 import { fileTreeExpanded } from "./file-tree-expanded.js";
 import { fileTreeSelection, type FileTreeSelectionKind } from "./file-tree-selection.js";
 import { workspaceStore } from "./store.js";
@@ -20,7 +20,7 @@ function normalizeVaultPath(path: string): string {
 }
 
 function selectionKindForPath(path: string): FileTreeSelectionKind {
-  if (isMarkdown(path) || isExcalidraw(path) || isImage(path) || isPdf(path)) return "file";
+  if (isMarkdown(path) || isExcalidraw(path) || isImage(path) || isPdf(path) || isOffice(path)) return "file";
   const name = path.split("/").pop() ?? path;
   if (/\.[a-z0-9]+$/i.test(name)) return "file";
   return "directory";
@@ -117,7 +117,8 @@ export function restoreTreeFocusFromEditor(paneId: PaneId): void {
     leaf.type !== "markdown" &&
     leaf.type !== "excalidraw" &&
     leaf.type !== "image" &&
-    leaf.type !== "pdf"
+    leaf.type !== "pdf" &&
+    leaf.type !== "office"
   ) {
     return;
   }

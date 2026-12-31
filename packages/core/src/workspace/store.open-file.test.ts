@@ -53,6 +53,28 @@ describe("WorkspaceStore.openExcalidraw", () => {
   });
 });
 
+describe("WorkspaceStore.openOffice", () => {
+  it("opens a new tab when the active leaf already has another office file", () => {
+    const store = new WorkspaceStore();
+    const a = store.openOffice("docs/a.docx");
+    const b = store.openOffice("docs/b.xlsx");
+    expect(b).not.toBe(a);
+    expect(store.getState().active?.path).toBe("docs/b.xlsx");
+    expect(store.getState().active?.type).toBe("office");
+    expect(store.getState().leaves.filter((l) => l.type === "office")).toHaveLength(2);
+  });
+
+  it("activates an existing office tab for the same path", () => {
+    const store = new WorkspaceStore();
+    const a = store.openOffice("docs/a.docx");
+    store.openOffice("docs/b.pptx");
+    const again = store.openOffice("docs/a.docx");
+    expect(again).toBe(a);
+    expect(store.getState().activeId).toBe(a);
+    expect(store.getState().leaves.filter((l) => l.type === "office")).toHaveLength(2);
+  });
+});
+
 describe("WorkspaceStore.closeTab", () => {
   it("closes the last content tab and leaves an empty welcome leaf", () => {
     const store = new WorkspaceStore();

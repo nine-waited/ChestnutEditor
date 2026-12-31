@@ -1175,6 +1175,52 @@ body.chestnut-tab-dragging * {
   outline: none;
 }
 
+.chestnut-office:not([hidden]) {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+}
+
+.chestnut-office header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 14px;
+  font-size: 11px;
+  letter-spacing: .05em;
+  color: var(--chestnut-text-muted);
+  border-bottom: 1px solid var(--chestnut-separator);
+}
+
+.chestnut-office-slot {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  overflow: hidden;
+}
+
+.chestnut-office-slot [role="status"] {
+  max-width: min(85%, 380px);
+  overflow-wrap: anywhere;
+}
+
+.chestnut-office-slot p {
+  color: var(--chestnut-text-muted);
+  font-size: 13px;
+}
+
+.chestnut-office-slot button {
+  padding: 6px 14px;
+  background: var(--chestnut-fill);
+  color: var(--chestnut-text);
+  border: 1px solid var(--chestnut-border);
+  border-radius: var(--chestnut-radius-sm);
+  cursor: pointer;
+}
+
 .chestnut-markdown-shell {
   display: flex;
   flex-direction: column;
@@ -3078,6 +3124,8 @@ body.chestnut-file-tree-dragging .chestnut-file-tree-item {
   font-size: 14px;
 }
 
+.chestnut-tab-icon--office,
+.chestnut-file-tree-icon--office,
 .chestnut-tab-icon--pdf,
 .chestnut-file-tree-icon--pdf {
   color: var(--chestnut-text-muted);
@@ -3087,6 +3135,13 @@ body.chestnut-file-tree-dragging .chestnut-file-tree-item {
   letter-spacing: 0.02em;
   line-height: 1;
 }
+
+.chestnut-office-mark[data-kind="DOC"] { color: #426ba6; }
+.chestnut-office-mark[data-kind="XLS"] { color: #35765a; }
+.chestnut-office-mark[data-kind="PPT"] { color: #b15e38; }
+[data-theme="dark"] .chestnut-office-mark[data-kind="DOC"] { color: #95b8e8; }
+[data-theme="dark"] .chestnut-office-mark[data-kind="XLS"] { color: #88c9a9; }
+[data-theme="dark"] .chestnut-office-mark[data-kind="PPT"] { color: #e9a584; }
 
 .chestnut-file-tree-icon--zip {
   color: var(--chestnut-text-muted);

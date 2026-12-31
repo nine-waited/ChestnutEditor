@@ -1,5 +1,5 @@
 import type { VaultAdapter, VaultEntry } from "@chestnut/core";
-import { joinPath, normalizePath } from "@chestnut/core";
+import { assertOfficeUsesBinaryIo, joinPath, normalizePath } from "@chestnut/core";
 import { parseOsDragEvent, type OsDragEvent } from "./os-drop-paths.js";
 
 function isTauriRuntime(): boolean {
@@ -66,6 +66,7 @@ export class TauriFsAdapter implements VaultAdapter {
   }
 
   async read(path: string): Promise<string> {
+    assertOfficeUsesBinaryIo(path);
     return invoke<string>("vault_read_text", { path: this.abs(path) });
   }
 
@@ -75,6 +76,7 @@ export class TauriFsAdapter implements VaultAdapter {
   }
 
   async write(path: string, content: string): Promise<void> {
+    assertOfficeUsesBinaryIo(path);
     await invoke("vault_write_text", { path: this.abs(path), content });
   }
 
@@ -209,6 +211,7 @@ export async function listDirectory(path: string): Promise<ExternalFsEntry[]> {
 }
 
 export async function readExternalText(path: string): Promise<string> {
+  assertOfficeUsesBinaryIo(path);
   return invoke<string>("vault_read_text", { path });
 }
 

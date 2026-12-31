@@ -2,6 +2,7 @@ import {
   extractMarkdownImageRefs,
   fileBaseName,
   isMarkdown,
+  isOffice,
   isZip,
   joinPath,
   notePicDirPath,
@@ -10,6 +11,7 @@ import {
   notePicMarkdownPrefix,
 } from "@chestnut/core";
 import {
+  copyPathsIntoDir,
   externalPathExists,
   isTauri,
   listDirectory,
@@ -31,6 +33,7 @@ import {
 } from "./markdown-zip-import.js";
 import {
   countImportFolderFiles,
+  isImportableExcel,
   joinAbsPath,
   scanImportFolder,
   type ImportFolderNode,
@@ -38,13 +41,14 @@ import {
 
 export interface ImportSources {
   markdown: string[];
+  excel: string[];
   zip: string[];
   folders: string[];
 }
 
 export class EmptyImportFolderError extends Error {
   constructor() {
-    super("No markdown or zip file found in the selected folder");
+    super("No supported files found in the selected folder");
     this.name = "EmptyImportFolderError";
   }
 }
@@ -136,11 +140,12 @@ function setImportStatus(message: string, missingImages: number): void {
     );
 }
 
-function openImportedNote(notePath: string, count: number, missingImages: number): void {
+function openImportedFile(notePath: string, count: number, missingImages: number): void {
   useAppStore.getState().refreshTree();
   fileTreeSelection.setSelectedFilePath(notePath);
   void revealFileInTreeWhenReady(notePath);
-  workspaceStore.openFile(notePath);
+  if (isOffice(notePath)) workspaceStore.openOffice(notePath);
+  else workspaceStore.openFile(notePath);
   const t = getT();
   setImportStatus(
     count > 1
@@ -158,10 +163,10 @@ function revealImportedFolder(folderPath: string, count: number, missingImages: 
 }
 
 interface ImportResult {
-  /** Notes from directly picked / dropped `.md` and `.zip`; these get opened. */
+  /** Direct imports can be opened; folder imports reveal their root instead. */
   openable: string[];
   folderRoots: string[];
-  noteCount: number;
+  fileCount: number;
 }
 
 function importProgressLabel(paths: string[]): string {
@@ -179,9 +184,9 @@ async function importSourcesWithProgress(
   destDir: string,
   stats: ImportImageStats,
 ): Promise<ImportResult> {
-  const { markdown, zip, folders } = sources;
-  const all = [...folders, ...zip, ...markdown];
-  if (all.length === 0) return { openable: [], folderRoots: [], noteCount: 0 };
+  const { markdown, zip, folders, excel } = sources;
+  const all = [...folders, ...zip, ...markdown, ...excel];
+  if (all.length === 0) return { openable: [], folderRoots: [], fileCount: 0 };
 
   const progress = useExportProgressStore.getState();
   progress.start({
@@ -202,11 +207,12 @@ async function importSourcesWithProgress(
 
     const total =
       zip.length +
+      excel.length +
       markdown.length +
       folderNodes.reduce((sum, node) => sum + countImportFolderFiles(node), 0);
     if (total === 0) throw new EmptyImportFolderError();
 
-    const result: ImportResult = { openable: [], folderRoots: [], noteCount: 0 };
+    const result: ImportResult = { openable: [], folderRoots: [], fileCount: 0 };
     let done = 0;
     const setSlice = (phase: ExportPhase, fraction: number) => {
       const pct = Math.round(((done + fraction) / total) * 92);
@@ -221,7 +227,7 @@ async function importSourcesWithProgress(
         (i, n) => setSlice("images", n > 0 ? i / n : 1),
         stats,
       );
-      result.noteCount += imported.length;
+      result.fileCount += imported.length;
       done += 1;
       setSlice("save", 0);
       await yieldToUi();
@@ -231,16 +237,30 @@ async function importSourcesWithProgress(
     const importMd = async (mdAbsPath: string, dir: string): Promise<string> => {
       setSlice("generate", 0);
       const notePath = await importMarkdownBundleFromMdPath(mdAbsPath, dir, stats);
-      result.noteCount += 1;
+      result.fileCount += 1;
       done += 1;
       await yieldToUi();
       return notePath;
+    };
+
+    const importExcel = async (source: string, dir: string): Promise<string> => {
+      const adapter = vaultService.getAdapter();
+      if (adapter?.kind !== "tauri" || !adapter.getAbsolutePath || !isImportableExcel(source)) {
+        throw new Error("Excel import requires a local vault and an .xlsx file");
+      }
+      setSlice("save", 0);
+      const [created] = await copyPathsIntoDir([source], adapter.getAbsolutePath(dir));
+      if (!created) throw new Error("Excel copy returned no path");
+      result.fileCount += 1;
+      done += 1;
+      return joinPath(dir, absFileName(created));
     };
 
     const importFolder = async (node: ImportFolderNode, parentDir: string): Promise<string> => {
       const vaultDir = await vaultService.createFolder(parentDir, node.name);
       for (const zipAbsPath of node.zip) await importZip(zipAbsPath, vaultDir);
       for (const mdAbsPath of node.markdown) await importMd(mdAbsPath, vaultDir);
+      for (const path of node.excel) await importExcel(path, vaultDir);
       for (const child of node.children) await importFolder(child, vaultDir);
       return vaultDir;
     };
@@ -248,6 +268,7 @@ async function importSourcesWithProgress(
     for (const node of folderNodes) result.folderRoots.push(await importFolder(node, destDir));
     for (const zipAbsPath of zip) result.openable.push(...(await importZip(zipAbsPath, destDir)));
     for (const mdAbsPath of markdown) result.openable.push(await importMd(mdAbsPath, destDir));
+    for (const path of excel) result.openable.push(await importExcel(path, destDir));
 
     progress.setProgress(96, "save");
     await progress.finishSuccess();
@@ -278,7 +299,7 @@ export async function importAndOpenDroppedMarkdownFiles(
   mdAbsPaths: string[],
   destDir = resolveNewItemParentDir(),
 ): Promise<void> {
-  await importAndOpenSources({ markdown: mdAbsPaths, zip: [], folders: [] }, destDir);
+  await importAndOpenSources({ markdown: mdAbsPaths, excel: [], zip: [], folders: [] }, destDir);
 }
 
 export async function importAndOpenSources(
@@ -286,12 +307,12 @@ export async function importAndOpenSources(
   destDir = resolveNewItemParentDir(),
 ): Promise<void> {
   const stats = createImportImageStats();
-  const { openable, folderRoots, noteCount } = await importSourcesWithProgress(sources, destDir, stats);
-  const lastNote = openable[openable.length - 1];
-  if (lastNote) {
-    openImportedNote(lastNote, noteCount, stats.missingImages);
+  const { openable, folderRoots, fileCount } = await importSourcesWithProgress(sources, destDir, stats);
+  const lastFile = openable[openable.length - 1];
+  if (lastFile) {
+    openImportedFile(lastFile, fileCount, stats.missingImages);
   } else if (folderRoots[0] !== undefined) {
-    revealImportedFolder(folderRoots[0], noteCount, stats.missingImages);
+    revealImportedFolder(folderRoots[0], fileCount, stats.missingImages);
   }
 }
 
@@ -300,7 +321,7 @@ export function importFailedStatusKey(
   err: unknown,
 ): "status.importFolderEmpty" | "status.importZipFailed" | "status.importMarkdownFailed" {
   if (err instanceof EmptyImportFolderError) return "status.importFolderEmpty";
-  const onlyZip = sources.zip.length > 0 && sources.markdown.length === 0 && sources.folders.length === 0;
+  const onlyZip = sources.zip.length > 0 && !sources.markdown.length && !sources.excel.length && !sources.folders.length;
   return onlyZip ? "status.importZipFailed" : "status.importMarkdownFailed";
 }
 
@@ -320,6 +341,7 @@ export async function importAndOpenPickedMarkdownFiles(
   await importAndOpenPickedSources(
     {
       markdown: paths.filter((path) => isMarkdown(path)),
+      excel: paths.filter(isImportableExcel),
       zip: paths.filter((path) => isZip(path)),
       folders: [],
     },
@@ -332,5 +354,5 @@ export async function importAndOpenPickedFolder(
 ): Promise<void> {
   if (!isTauri()) throw new Error("Folder import requires desktop app");
   const folder = await pickFolder();
-  await importAndOpenPickedSources({ markdown: [], zip: [], folders: [folder] }, destDir);
+  await importAndOpenPickedSources({ markdown: [], excel: [], zip: [], folders: [folder] }, destDir);
 }

@@ -8,6 +8,7 @@ describe("classifyExplorerFileDrop", () => {
       kind: "import",
       markdown: ["C:/notes/a.md", "D:\\drafts\\b.MD"],
       zip: [],
+      excel: [],
       folders: [],
     });
   });
@@ -17,6 +18,7 @@ describe("classifyExplorerFileDrop", () => {
       kind: "import",
       markdown: [],
       zip: ["C:/target/Note.zip"],
+      excel: [],
       folders: [],
     });
   });
@@ -26,6 +28,27 @@ describe("classifyExplorerFileDrop", () => {
       kind: "import",
       markdown: ["C:/a.md"],
       zip: ["C:/Note.zip"],
+      excel: [],
+      folders: [],
+    });
+  });
+
+  it("accepts excel workbooks", () => {
+    expect(classifyExplorerFileDrop(["C:/docs/budget.xlsx", "D:\\sheet.XLSX"])).toEqual({
+      kind: "import",
+      markdown: [],
+      zip: [],
+      excel: ["C:/docs/budget.xlsx", "D:\\sheet.XLSX"],
+      folders: [],
+    });
+  });
+
+  it("accepts a mix of markdown, zip and excel", () => {
+    expect(classifyExplorerFileDrop(["C:/a.md", "C:/Note.zip", "C:/budget.xlsx"])).toEqual({
+      kind: "import",
+      markdown: ["C:/a.md"],
+      zip: ["C:/Note.zip"],
+      excel: ["C:/budget.xlsx"],
       folders: [],
     });
   });
@@ -37,6 +60,7 @@ describe("classifyExplorerFileDrop", () => {
       kind: "import",
       markdown: ["C:/a.md"],
       zip: [],
+      excel: [],
       folders: ["C:/notes", "D:\\docs.v2"],
     });
   });
@@ -45,6 +69,8 @@ describe("classifyExplorerFileDrop", () => {
     expect(classifyExplorerFileDrop(["C:/notes/a.md", "C:/notes/a.png"])).toEqual({ kind: "reject" });
     expect(classifyExplorerFileDrop(["C:/notes/photo.png"])).toEqual({ kind: "reject" });
     expect(classifyExplorerFileDrop(["C:/notes"])).toEqual({ kind: "reject" });
+    expect(classifyExplorerFileDrop(["C:/docs/~$budget.xlsx"])).toEqual({ kind: "reject" });
+    expect(classifyExplorerFileDrop(["C:/docs/old.xls"])).toEqual({ kind: "reject" });
   });
 
   it("ignores empty drops", () => {

@@ -34,6 +34,7 @@ function countsSummary(counts: DropCounts, t: ReturnType<typeof useT>): string {
   const parts: string[] = [];
   if (counts.markdown > 0) parts.push(t("dropOverlay.countMarkdown", { count: counts.markdown }));
   if (counts.zip > 0) parts.push(t("dropOverlay.countZip", { count: counts.zip }));
+  if ((counts.excel ?? 0) > 0) parts.push(t("dropOverlay.countExcel", { count: counts.excel ?? 0 }));
   if (counts.folders > 0) parts.push(t("dropOverlay.countFolders", { count: counts.folders }));
   return parts.join(" · ");
 }

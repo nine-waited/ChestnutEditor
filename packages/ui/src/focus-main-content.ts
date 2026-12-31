@@ -50,5 +50,5 @@ export function focusMainContent(paneId?: "left" | "right"): void {
 }
 
 export function isFileContentTab(type: string): boolean {
-  return type === "markdown" || type === "excalidraw" || type === "image" || type === "pdf";
+  return type === "markdown" || type === "excalidraw" || type === "image" || type === "pdf" || type === "office";
 }

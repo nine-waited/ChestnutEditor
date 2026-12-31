@@ -1,9 +1,9 @@
-import { isExcalidraw, isImage, isMarkdown, isPdf, type PaneId } from "@chestnut/core";
+import { isExcalidraw, isImage, isMarkdown, isOffice, isPdf, type PaneId } from "@chestnut/core";
 import { focusMainContent, isFileContentTab } from "./focus-main-content.js";
 import { workspaceStore } from "./store.js";
 
 export function isOpenableVaultFile(path: string): boolean {
-  return isMarkdown(path) || isExcalidraw(path) || isImage(path) || isPdf(path);
+  return isMarkdown(path) || isExcalidraw(path) || isImage(path) || isPdf(path) || isOffice(path);
 }
 
 export function openVaultEntry(
@@ -17,6 +17,8 @@ export function openVaultEntry(
     id = workspaceStore.openImage(path, opts);
   } else if (isPdf(path)) {
     id = workspaceStore.openPdf(path, opts);
+  } else if (isOffice(path)) {
+    id = workspaceStore.openOffice(path, opts);
   } else if (isMarkdown(path)) {
     id = workspaceStore.openFile(path, opts);
   } else {
