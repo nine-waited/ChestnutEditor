@@ -2762,7 +2762,7 @@ body.chestnut-file-tree-dragging .chestnut-file-tree-item {
 .chestnut-milkdown-wrap .milkdown .ProseMirror blockquote,
 .chestnut-milkdown-wrap .milkdown .ProseMirror blockquote p,
 .chestnut-markdown-preview blockquote {
-  color: color-mix(in srgb, var(--chestnut-text) 30%, var(--chestnut-text-muted));
+  color: color-mix(in srgb, var(--chestnut-text) 15%, var(--chestnut-text-muted));
 }
 
 .chestnut-markdown-preview code {
