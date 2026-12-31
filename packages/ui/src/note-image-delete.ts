@@ -6,6 +6,7 @@ import {
   type VaultAdapter,
 } from "@chestnut/core";
 import type { EditorView } from "@milkdown/kit/prose/view";
+import { isImageNode } from "./html-image.js";
 import { resolveImageVaultPath, trackImageDisplayUrl } from "./image-open.js";
 import { useAppStore, vaultService } from "./store.js";
 
@@ -22,7 +23,7 @@ export function getImageSrcFromView(view: EditorView, img: HTMLImageElement): st
   let srcFromNode: string | null = null;
   view.state.doc.descendants((node, pos) => {
     if (srcFromNode) return false;
-    if (!node.type.name.toLowerCase().includes("image")) return;
+    if (!isImageNode(node)) return;
     const domNode = view.nodeDOM(pos);
     if (domNode === img || (domNode instanceof HTMLElement && domNode.contains(img))) {
       const src = typeof node.attrs.src === "string" ? node.attrs.src.trim() : "";

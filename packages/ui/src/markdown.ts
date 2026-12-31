@@ -1,8 +1,20 @@
 import MarkdownIt from "markdown-it";
 import { workspaceStore } from "./store.js";
 import { attachImageClickHandlers } from "./image-open.js";
+import { matchImgTag, parseHtmlImage, renderHtmlImage } from "./html-image.js";
 
 const md = new MarkdownIt({ html: false, linkify: true, breaks: true });
+
+// Raw HTML stays disabled; only `<img src="data:image/...">` is rebuilt as a safe image.
+md.inline.ruler.before("autolink", "html_data_image", (state, silent) => {
+  if (state.src.charCodeAt(state.pos) !== 0x3c) return false;
+  const tag = matchImgTag(state.src, state.pos);
+  const image = tag ? parseHtmlImage(tag) : null;
+  if (!tag || !image) return false;
+  if (!silent) state.push("html_inline", "", 0).content = renderHtmlImage(image);
+  state.pos += tag.length;
+  return true;
+});
 
 const defaultRender =
   md.renderer.rules.text ||

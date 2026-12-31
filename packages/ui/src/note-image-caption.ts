@@ -1,6 +1,6 @@
-import type { Ctx } from "@milkdown/ctx";
+import type { Node } from "@milkdown/kit/prose/model";
 import type { EditorView } from "@milkdown/kit/prose/view";
-import { getMarkdown, markdownToSlice } from "@milkdown/utils";
+import { isImageNode, parseHtmlImage, setHtmlImageAlt } from "./html-image.js";
 
 const IMAGE_BLOCK_SELECTOR = [
   "[data-type=\"image-block\"]",
@@ -28,7 +28,7 @@ export function findImageNodeAtDom(
   let found: { pos: number; nodeSize: number } | null = null;
   view.state.doc.descendants((node, pos) => {
     if (found) return false;
-    if (!node.type.name.toLowerCase().includes("image")) return;
+    if (!isImageNode(node)) return;
     const domNode = view.nodeDOM(pos);
     if (domNode === img || (domNode instanceof HTMLElement && domNode.contains(img))) {
       found = { pos, nodeSize: node.nodeSize };
@@ -64,6 +64,7 @@ export function readImageCaptionFromView(view: EditorView, img: HTMLImageElement
   if (!imageNode) return img.getAttribute("alt")?.trim() ?? "";
   const node = view.state.doc.nodeAt(imageNode.pos);
   if (!node) return "";
+  if (node.type.name === "html") return parseHtmlImage(String(node.attrs.value))?.alt ?? "";
   const attr = captionAttrForNode(node.type.name);
   const value = node.attrs[attr];
   return typeof value === "string" ? value : "";
@@ -114,14 +115,13 @@ function ensureFallbackCaption(block: HTMLElement, caption: string): boolean {
 
 /**
  * Milkdown image-block node views always return true from update(), so Vue never
- * remounts and showCaption stays false. Delete then insert to force a fresh mount.
+ * remounts and showCaption stays false. Insert a copy, then delete the original, to force
+ * a fresh mount; the note never lacks the image, and one undo restores the old caption.
  */
-function forceRecreateImageBlock(ctx: Ctx, view: EditorView, pos: number, nodeSize: number): void {
-  const markdown = getMarkdown({ from: pos, to: pos + nodeSize })(ctx)?.trim();
-  if (!markdown) return;
-  const slice = markdownToSlice(markdown)(ctx);
-  view.dispatch(view.state.tr.delete(pos, pos + nodeSize));
-  view.dispatch(view.state.tr.replace(pos, pos, slice));
+function recreateImageBlock(view: EditorView, pos: number, node: Node, caption: string): void {
+  const end = pos + node.nodeSize;
+  view.dispatch(view.state.tr.insert(end, node.type.create({ ...node.attrs, caption })));
+  view.dispatch(view.state.tr.delete(pos, end));
 }
 
 function scheduleCaptionVisibility(view: EditorView, srcPath: string, caption: string): void {
@@ -155,7 +155,6 @@ export function syncImageCaptionDom(img: HTMLImageElement, caption: string): voi
 }
 
 export function updateImageCaptionInView(
-  ctx: Ctx,
   view: EditorView,
   img: HTMLImageElement,
   caption: string,
@@ -165,6 +164,13 @@ export function updateImageCaptionInView(
 
   const node = view.state.doc.nodeAt(imageNode.pos);
   if (!node) return false;
+
+  if (node.type.name === "html") {
+    const source = String(node.attrs.value);
+    if (parseHtmlImage(source)?.alt === caption) return true;
+    view.dispatch(view.state.tr.setNodeAttribute(imageNode.pos, "value", setHtmlImageAlt(source, caption)));
+    return true;
+  }
 
   const attr = captionAttrForNode(node.type.name);
   const block = img.closest(IMAGE_BLOCK_SELECTOR);
@@ -177,18 +183,16 @@ export function updateImageCaptionInView(
     return true;
   }
 
-  if (node.attrs[attr] !== caption) {
-    view.dispatch(view.state.tr.setNodeAttribute(imageNode.pos, attr, caption));
-  }
-
   if (needsRemount) {
     if (block instanceof HTMLElement) {
       ensureFallbackCaption(block, caption);
     }
-    forceRecreateImageBlock(ctx, view, imageNode.pos, imageNode.nodeSize);
+    recreateImageBlock(view, imageNode.pos, node, caption);
     scheduleCaptionVisibility(view, srcPath, caption);
     return true;
   }
+
+  view.dispatch(view.state.tr.setNodeAttribute(imageNode.pos, attr, caption));
 
   syncImageCaptionDom(img, caption);
   return true;

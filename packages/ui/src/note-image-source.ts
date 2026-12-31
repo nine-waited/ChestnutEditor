@@ -90,6 +90,8 @@ export function showImageSource(ctx: Ctx, view: EditorView, imagePos: number): v
   }
   const image = state.doc.nodeAt(imagePos);
   if (!image || !isImageBlock(image)) return;
+  // Embedded data can be megabytes of base64; a source line would bury the note.
+  if (/^data:/i.test(String(image.attrs.src ?? ""))) return;
   const source = getMarkdown({ from: imagePos, to: imagePos + image.nodeSize })(ctx)?.trim();
   if (!source) return;
   const lineType = state.schema.nodes[LINE_NODE];
@@ -121,6 +123,12 @@ function closeLineTransaction(state: EditorState, placeCaretAfterImage: boolean)
     tr.setSelection(Selection.near(tr.doc.resolve(Math.min(after, tr.doc.content.size))));
   }
   return tr.setMeta(META, null).setMeta("addToHistory", false);
+}
+
+/** Close the source line now, before the image is changed from outside it. */
+export function closeImageSource(view: EditorView): void {
+  const tr = closeLineTransaction(view.state, false);
+  if (tr) view.dispatch(tr);
 }
 
 function createImageSourcePlugin(ctx: Ctx): Plugin<SourceLineState | null> {

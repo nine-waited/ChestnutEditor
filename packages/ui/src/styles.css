@@ -2853,6 +2853,15 @@ body.chestnut-file-tree-dragging .chestnut-file-tree-item {
   width: auto;
 }
 
+.chestnut-html-image img {
+  max-width: 100%;
+  vertical-align: bottom;
+}
+
+.chestnut-html-image img:not([height]) {
+  height: auto;
+}
+
 .chestnut-live-pane .milkdown-image-block > .chestnut-image-caption-fallback {
   display: block;
   width: 100%;

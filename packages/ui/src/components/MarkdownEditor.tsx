@@ -23,7 +23,11 @@ import {
   readImageCaptionFromView,
   updateImageCaptionInView,
 } from "../note-image-caption.js";
-import { blurImageSource, imageSourceLinePlugin, showImageSource } from "../note-image-source.js";
+import { blurImageSource, closeImageSource, imageSourceLinePlugin, showImageSource } from "../note-image-source.js";
+import { isImageNode } from "../html-image.js";
+import { htmlImageView } from "../html-image-view.js";
+import { imageBlockAltSchema } from "../note-image-alt.js";
+import { listImagePlugins } from "../note-image-list.js";
 import { getT } from "../i18n/index.js";
 import {
   attachMarkdownEditorContextMenu,
@@ -130,8 +134,7 @@ function deleteImageAtDom(view: EditorView, img: HTMLImageElement): boolean {
   let deleted = false;
   view.state.doc.descendants((node, pos) => {
     if (deleted) return false;
-    const name = node.type.name.toLowerCase();
-    if (!name.includes("image")) return;
+    if (!isImageNode(node)) return;
     const domNode = view.nodeDOM(pos);
     if (domNode === img || (domNode instanceof HTMLElement && domNode.contains(img))) {
       view.dispatch(view.state.tr.delete(pos, pos + node.nodeSize));
@@ -350,6 +353,9 @@ function MilkdownCrepeEditor({
     crepe.editor.use(openingDelimiterWrapPlugin);
     crepe.editor.use(markSourceTextPlugin);
     crepe.editor.use(imageSourceLinePlugin);
+    crepe.editor.use(htmlImageView);
+    crepe.editor.use(imageBlockAltSchema);
+    crepe.editor.use(listImagePlugins);
     crepe.editor.use(tableToolbarPlugin);
     crepe.editor.use(
       createLiveEditorSelectionStatsPlugin((stats) => {
@@ -640,7 +646,11 @@ function MilkdownCrepeEditor({
           onUpdateCaption: async (img, caption) => {
             await crepe.editor.action((ctx) => {
               const view = ctx.get(editorViewCtx);
-              if (!updateImageCaptionInView(ctx, view, img, caption)) return;
+              // An open source line still holds the old caption and would shift the image.
+              closeImageSource(view);
+              if (!updateImageCaptionInView(view, img, caption)) return;
+              // The caption box is closing; hand focus back so Ctrl+Z reaches the editor.
+              view.focus();
               emitEditorMarkdown(
                 ctx,
                 lastEmitted,
