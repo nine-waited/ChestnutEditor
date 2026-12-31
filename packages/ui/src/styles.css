@@ -2759,6 +2759,12 @@ body.chestnut-file-tree-dragging .chestnut-file-tree-item {
   cursor: pointer;
 }
 
+.chestnut-milkdown-wrap .milkdown .ProseMirror blockquote,
+.chestnut-milkdown-wrap .milkdown .ProseMirror blockquote p,
+.chestnut-markdown-preview blockquote {
+  color: color-mix(in srgb, var(--chestnut-text) 30%, var(--chestnut-text-muted));
+}
+
 .chestnut-markdown-preview code {
   font-family: var(--chestnut-mono);
   background: var(--chestnut-surface);
